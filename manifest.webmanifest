@@ -1,0 +1,12 @@
+{
+  "name": "핑거인사이트랩 · 지문 모양 비교",
+  "short_name": "지문 모양",
+  "description": "손끝을 살펴보고 참고 지문과 비교해 열 손가락 모양을 기록하고, 간단 결과지로 정리해요.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111019",
+  "theme_color": "#111019",
+  "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}
