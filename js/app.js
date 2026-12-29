@@ -76,7 +76,7 @@
   const kidSet = r => !!r && !!(C.survey && C.survey.kidAxes) && (r.subject === 'child' || (!!invOf(r) && !!invOf(r).k));
   /* 어른 궁합은 관계(연인·썸/배우자/친구/가족)마다 질문 세트가 다르다: 공통 6개 + 관계별 4개 */
   const relOf = (r, m) => (REL[m] ? m : r && REL[r.srel] ? r.srel : invOf(r) && REL[invOf(r).m] ? invOf(r).m : 'friend');
-  const setOf = (r, m) => `${C.survey && C.survey.v2 ? 'v2-' : ''}${kidSet(r) ? 'kid' : `adult2-${relOf(r, m)}`}`;
+  const setOf = (r, m) => `${C.survey && C.survey.v3 ? 'v3-' : C.survey && C.survey.v2 ? 'v2-' : ''}${kidSet(r) ? 'kid' : `adult2-${relOf(r, m)}`}`;
   function svAxes(r, m) {
     const S = C.survey;
     if (S.v2) {
@@ -189,7 +189,7 @@
 
   /* ---------- state ---------- */
   const blankUI = () => ({ screen: 'home', recordId: null, pendingSubject: null, step: 0, stage: 'group', group: null, editing: false, editBase: null, compareId: null, sq: 0, after: null });
-  const SVN = () => (C.survey && C.survey.axes ? C.survey.axes.length : 10);
+  const SVN = () => { const S = C.survey; return S && S.common && S.relCount ? S.common.length + S.relCount : S && S.axes ? S.axes.length : 10; };
   const ANS = () => (C.survey && C.survey.v2 ? 'a-e' : 'ab');
   const surveyDone = v => new RegExp(`^[${ANS()}]{${SVN()}}$`).test(v || '');
   const impOk = v => new RegExp(`^[01]{${SVN()}}$`).test(v || '');
@@ -226,8 +226,8 @@
     FINGERS.forEach(f => { const v = r.fingers && r.fingers[f.key]; if (validValue(v)) fingers[f.key] = v; });
     const now = Date.now();
     return { id: r.id.slice(0, 40), subject: SUBJECTS[r.subject] ? r.subject : 'self', fingers, createdAt: Number(r.createdAt) || now, updatedAt: Number(r.updatedAt) || now, done: !!r.done, migrated: !!r.migrated, plan: PLANS[r.plan] ? r.plan : r.plan === 'quick' ? 'two' : 'full',
-      name: typeof r.name === 'string' ? r.name.slice(0, 10) : '', birth: /^\d{8}$/.test(r.birth) ? r.birth : '', cal: ['s', 'l', 'll'].includes(r.cal) ? r.cal : 's', btime: /^\d{4}$/.test(r.btime || '') ? r.btime : '', gender: r.gender === 'm' || r.gender === 'f' ? r.gender : '', place: typeof r.place === 'string' && /^[a-z]{2,12}$/.test(r.place) ? r.place : '', lead: !!r.lead, paid: !!r.paid, survey: new RegExp(`^[ab-]{${SVN()}}$`).test(r.survey || '') ? r.survey : '', imp: impOk(r.imp) ? r.imp : '', feedback: Number.isInteger(r.feedback) && r.feedback >= 0 && r.feedback <= 5 ? r.feedback : 0,
-      channel: !!r.channel, items: Array.isArray(r.items) ? r.items.filter(x => ['report', 'saju', 'couple', 'bundle', 'guest'].includes(x)) : [], guest: !!r.guest, sset: /^(kid|adult2?(-(couple|spouse|friend|family))?)$/.test(r.sset || '') ? r.sset : 'adult',
+      name: typeof r.name === 'string' ? r.name.slice(0, 10) : '', birth: /^\d{8}$/.test(r.birth) ? r.birth : '', cal: ['s', 'l', 'll'].includes(r.cal) ? r.cal : 's', btime: /^\d{4}$/.test(r.btime || '') ? r.btime : '', gender: r.gender === 'm' || r.gender === 'f' ? r.gender : '', place: typeof r.place === 'string' && /^[a-z]{2,12}$/.test(r.place) ? r.place : '', lead: !!r.lead, paid: !!r.paid, survey: new RegExp(`^[${ANS()}-]{${SVN()}}$`).test(r.survey || '') ? r.survey : ''   /* v13.5: c·d·e 답이 새로고침 때 지워지던 문제 수정 */, imp: impOk(r.imp) ? r.imp : '', feedback: Number.isInteger(r.feedback) && r.feedback >= 0 && r.feedback <= 5 ? r.feedback : 0,
+      channel: !!r.channel, items: Array.isArray(r.items) ? r.items.filter(x => ['report', 'saju', 'couple', 'bundle', 'guest'].includes(x)) : [], guest: !!r.guest, sset: /^(v[23]-)?(kid|adult2?(-(couple|spouse|friend|family))?)$/.test(r.sset || '') ? r.sset : 'adult',
       hits: r.hits && typeof r.hits === 'object' ? Object.fromEntries(Object.entries(r.hits).filter(([k, x]) => /^[0-4]$/.test(k) && (x === 'y' || x === 'n'))) : {},
       hitSent: !!r.hitSent, storyDone: !!r.storyDone, review: typeof r.review === 'string' ? r.review.slice(0, 300) : '', kakaoSkip: !!r.kakaoSkip, sent: r.sent && REL[r.sent.m] ? { m: r.sent.m, at: Number(r.sent.at) || 0 } : null, inv: r.inv ? cleanInvite(r.inv) : null, snap: cleanSnap(r.snap), csnap: cleanCsnap(r.csnap), fsnap: cleanFsnap(r.fsnap), invBound: !!r.invBound, slide: Number.isInteger(r.slide) && r.slide >= 0 && r.slide < 30 ? r.slide : 0, srel: ['couple', 'spouse', 'friend', 'family'].includes(r.srel) ? r.srel : '', seenTabs: Array.isArray(r.seenTabs) ? r.seenTabs.filter(x => typeof x === 'string' && /^[a-z]{2,10}$/.test(x)).slice(0, 12) : [], justPaid: ['report', 'bundle', 'guest'].includes(r.justPaid) ? r.justPaid : '', fourNew: !!r.fourNew, pending: r.pending && /^[\w-]{6,64}$/.test(r.pending.orderId || '') && (C.products || {})[r.pending.item] ? { orderId: r.pending.orderId, item: r.pending.item, amount: Number(r.pending.amount) || 0, at: Number(r.pending.at) || 0 } : null, orders: Array.isArray(r.orders) ? r.orders.filter(x => /^[\w-]{6,64}$/.test(x)).slice(-20) : [] };
   }
@@ -1931,7 +1931,18 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   /* 궁합 계산은 '두 사람의 값 한 쌍'만으로 정해진다 (같은 쌍 → 언제 누가 봐도 같은 점수).
      답장으로 받은 경우엔 상대가 계산에 쓴 '내 값'(ys 답변 · yw 엄지 · yg 사주)을 그대로 써서 양쪽 화면 점수가 똑같다. */
   /* 설문 2판: 답한 보기의 숨은 유형을 모아 '답변 유형'을 낸다 (많이 나온 유형, 같으면 앞 문항에서 먼저 나온 유형). 화면에는 안 보여요 */
+  /* v13.5 궁합 3판: 보기 = 정도(a 강함 ~ e 약함), 지문 유형마다 성향 기본값 → 질문마다 '지문으로 본 자리' */
+  const posOf = c => 'abcde'.indexOf(c) + 1;
+  const predPos = (t, ax) => { const T = C.survey.v3.typeTraits[t && t.id]; const v = T && T[ax.trait]; return v ? 6 - v : 3; };
+  const fpPos = (L1, R1, ax) => { const B = C.survey.v3.blend; return R1 && L1 ? B.R1 * predPos(R1, ax) + B.L1 * predPos(L1, ax) : predPos(R1 || L1, ax); };
+  const fitOf = (ax, p, q) => (ax.kind === 'comp' ? 1 - Math.abs(p + q - 6) / 4 : 1 - Math.abs(p - q) / 4);
   function ansType(AX, ans) {
+    if (C.survey && C.survey.v3) {   // 답과 가장 가까운 지문 유형 = 답으로 본 유형
+      const T = C.survey.v3.typeTraits, ids = [...ACTIVE].filter(id => T[id]);
+      const d = id => AX.reduce((acc, ax, i) => { const p = posOf((ans || '')[i]); return p ? acc + Math.abs(p - predPos(type(id), ax)) : acc; }, 0);
+      const top = ids.sort((x, y) => d(x) - d(y))[0] || '';
+      return { top, cnt: {} };
+    }
     const cnt = {}, first = {};
     AX.forEach((ax, i) => { const o = ax.opts && ax.opts['abcde'.indexOf((ans || '')[i])]; if (!o) return; cnt[o.t] = (cnt[o.t] || 0) + 1; if (!(o.t in first)) first[o.t] = i; });
     const top = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x] || first[x] - first[y])[0] || '';
@@ -1980,7 +1991,61 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     }
     return { score: fScore, label: fBase.label, desc: fBase.desc, good: uniq(good), bad: uniq(bad), tips: uniq(tips), key: fBase.key, decisive, saju: er ? REL_TEXT[er] : '', star: sr && C.kyusei && C.kyusei.pairFriend ? `${starName(myS)} × ${starName(yoS)} · ${C.kyusei.pairFriend[sr]}` : '', parts: { survey: sv, finger: fp, saju: sj, star: st } };
   }
+  function compatFull3(r, b, inv) {
+    const S = C.survey, V = S.v3, AX = svAxes(r, inv.m), n = AX.length, ib = type(inv.b), ia = type(inv.a), W = S.weights, kid = kidSet(r);
+    let a = type(r.fingers.L1);
+    if (inv.yw) { const [ya0, yb0] = inv.yw.split('.').map(type); if (yb0) b = yb0; if (ya0) a = ya0; }
+    const ma = inv.ys ? inv.ys.slice(0, n) : r.survey, mi = inv.ys ? inv.ys.slice(n) : impOk(r.imp) ? r.imp : '0'.repeat(n), ya = inv.s.slice(0, n), yi = inv.s.slice(n);
+    const youAX = kid ? (r.subject === 'child' ? S.kidAxes.map(ax => ({ ...ax, opts: ax.opts.map(o => ({ ...o, x: o.xp || o.x })) })) : S.kidAxes) : AX;
+    const optX = (L, i, c) => { const o = L[i] && L[i].opts ? L[i].opts['abcde'.indexOf(c)] : null; return o ? o.x : ''; };
+    /* 질문마다: 실제 답이 맞는 정도(ans) · 두 사람 지문이 말하는 자리가 맞는 정도(fp) · 각자 지문대로 답했는지 */
+    const rows = AX.map((ax, i) => {
+      const p = posOf(ma[i]), q = posOf(ya[i]), fa = fpPos(a, b, ax), fb = fpPos(ia, ib, ax);
+      const ans = p && q ? fitOf(ax, p, q) : 0.5, fp = fitOf(ax, fa, fb);
+      const meFit = p ? Math.abs(p - fa) <= V.fitGap : false, youFit = q ? Math.abs(q - fb) <= V.fitGap : false;
+      const fg = fp >= (V.fpGoodAt || V.goodAt), cat = ans >= V.goodAt ? (fg ? 'born' : 'made') : ans < V.badAt ? (fg ? 'drift' : 'clash') : '';
+      return { ax, i, p, q, fa, fb, ans, fp, meFit, youFit, cat, me: optX(AX, i, ma[i]), you: optX(youAX, i, ya[i]) };
+    });
+    const sat = imp => { let e = 0, t = 0; rows.forEach((x, i) => { const w = imp[i] === '1' ? W.must : W.normal; t += w; e += w * x.ans; }); return t ? e / t : 0; };
+    const sv = Math.sqrt(sat(mi) * sat(yi));
+    const FS = S.fingerScore, base = compatOf(b, ib), thumb = FS[base.key] || 0.8;
+    const fpAxes = rows.reduce((acc, x) => acc + x.fp, 0) / (rows.length || 1);
+    const fpv = thumb * V.fingerMix.thumb + fpAxes * V.fingerMix.axes;
+    const myG = inv.yg === -1 ? null : Number.isInteger(inv.yg) ? inv.yg : sajuIndex(r);
+    const s1 = myG != null && C.saju ? C.saju.stems[myG] : null, s2 = Number.isInteger(inv.g) && C.saju ? C.saju.stems[inv.g] : null;
+    const er = s1 && s2 ? elemRel(s1.el, s2.el) : null, sj = er ? S.sajuScore[er] : null;
+    const KYf = window.FIL_KYUSEI, myS = kid ? null : inv.ys ? inv.yks : honOf(r), yoS = kid ? null : inv.ks;
+    const sr = KYf && myS && yoS ? (myS === yoS ? 'sameStar' : KYf.relation(KYf.STARS[myS].el, KYf.STARS[yoS].el)) : null;
+    const st = sr && S.starScore ? S.starScore[sr] ?? S.starScore[sr.replace('By', '')] : null;
+    const mx = S.mix; let tot = mx.survey * sv + mx.finger * fpv, ws = mx.survey + mx.finger;
+    if (sj != null) { tot += mx.saju * sj; ws += mx.saju; }
+    if (st != null && mx.star) { tot += mx.star * st; ws += mx.star; }
+    const score = Math.round(S.range.min + (S.range.max - S.range.min) * (tot / ws));
+    const good = [], bad = [], tips = []; let decisive = null;
+    rows.forEach(x => {
+      const ax = x.ax;
+      if (x.ans >= V.goodAt) { good.push(ax.good); return; }
+      if (ax.kind === 'comp' && x.p && x.q) { const hi = x.p + x.q < 6; bad.push((hi ? ax.badA : ax.badB) || ax.bad); tips.push((hi ? ax.tipA : ax.tipB) || ax.tip); }
+      else { bad.push(ax.bad); tips.push(ax.tip); }
+      if (!decisive && x.ans < V.badAt && (mi[x.i] === '1' || yi[x.i] === '1')) decisive = { q: ax.label || ax.q, me: x.me, you: x.you, both: mi[x.i] === '1' && yi[x.i] === '1' };
+    });
+    const uniq = list => [...new Set(list.filter(Boolean))];
+    let fScore = score, fBase = base;
+    if (snapOn(r)) {
+      const csig = ['v3', a && a.id, b.id, ia && ia.id, ib.id, ma, mi, ya, yi, myG ?? 'x', inv.g ?? 'x', myS ?? 'x', yoS ?? 'x', inv.m, kid ? 'k' : ''].join('|');
+      r.csnap = r.csnap && typeof r.csnap === 'object' ? r.csnap : {};
+      const hit = r.csnap[csig];
+      if (Array.isArray(hit) && Number.isInteger(hit[0]) && C.compat && C.compat[hit[1]]) { fScore = hit[0]; fBase = { key: hit[1], ...C.compat[hit[1]] }; }
+      else { r.csnap[csig] = [score, base.key]; const ks = Object.keys(r.csnap); if (ks.length > 12) delete r.csnap[ks[0]]; }
+    }
+    const order = { born: 0, made: 1, clash: 2, drift: 3 };
+    const links = rows.filter(x => x.cat).sort((x, y) => order[x.cat] - order[y.cat] || Math.abs(y.ans - y.fp) - Math.abs(x.ans - x.fp));
+    return { score: fScore, label: fBase.label, desc: fBase.desc, good: uniq(good), bad: uniq(bad), tips: uniq(tips), key: fBase.key, decisive,
+      saju: er ? REL_TEXT[er] : '', star: sr && C.kyusei && C.kyusei.pairFriend ? `${starName(myS)} × ${starName(yoS)} · ${C.kyusei.pairFriend[sr] || ''}` : '',
+      v3: { rows, links, meFit: rows.filter(x => x.meFit).length, youFit: rows.filter(x => x.youFit).length, n, parts: { survey: Math.round(sv * 100), finger: Math.round(fpv * 100) } } };
+  }
   function compatFull(r, b, inv) {
+    if (C.survey && C.survey.v3) return compatFull3(r, b, inv);
     if (C.survey && C.survey.v2) return compatFull2(r, b, inv);
     const S = { ...C.survey, axes: svAxes(r, inv.m) }, n = S.axes.length, ib = type(inv.b), W = S.weights, kid = kidSet(r);
     if (inv.yw) { const yb = type(inv.yw.split('.')[1]); if (yb) b = yb; }
@@ -2065,6 +2130,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
         <p class="cc-desc">${esc(c.desc)}${c.saju ? `<br><span class="cc-saju">사주로 보면 ${esc(c.saju)}</span>` : ''}${c.star ? `<br><span class="cc-saju">나의 별로 보면 ${esc(c.star)}</span>` : ''}</p>
         <p class="cc-basis">재미로 보는 지수예요. 관계를 예측하는 점수가 아니니, 점수보다 잘 맞는 점과 다른 점을 봐 주세요.</p>
         ${pairCompare(r, [type(r.fingers.L1), b], [ia, ib], who, unlocked)}
+        ${compatFpBox(r, c, who, unlocked)}
         ${c.decisive ? `<div class="cc-decisive"><small>${icon('sun')}둘의 결정적 한 가지</small><strong>${esc(c.decisive.q)}</strong>
           <p>${esc(nameOf(r))}님 "${esc(c.decisive.me)}" vs ${esc(who)} "${esc(c.decisive.you)}"</p>
           <em>${c.decisive.both ? '둘 다 절대 양보 못 한다고 고른 질문이에요' : '한 사람이 절대 양보 못 한다고 고른 질문이에요'}</em></div>` : ''}
@@ -2856,20 +2922,40 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       <div class="sv-dots">${AX.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'cur' : ''}"></i>`).join('')}</div>
       <p class="eyebrow">${esc(kid ? (isChild(r) ? S.kidTitle : S.parentTitle) : `${REL[relOf(r)] || ''} 궁합 질문 10개`)}</p>
       <h1>${esc(ax.q)}</h1>
-      <div class="sv-choices ${ax.opts ? 'many' : ''}">${(ax.opts ? ax.opts.map((o, j) => ['abcde'[j], o.x]) : [['a', ax.a], ['b', ax.b]]).map(([k, l]) => `<button type="button" class="sv-choice ${cur === k ? 'on' : ''}" data-action="answer" data-value="${k}"><b>${k.toUpperCase()}</b><span>${esc(l)}</span></button>`).join('')}</div>
-      <p class="fine-print">정답은 없어요. 지금 내 마음에 더 가까운 쪽을 골라 주세요.</p>
+      ${S.v3 && ax.trait && S.v3.traits[ax.trait] ? `<p class="sv-trait">${icon('hand')}<span>지문으로 본 <b>${esc(S.v3.traits[ax.trait])}</b>와 비교하는 질문이에요</span></p>` : ''}
+      <div class="sv-choices ${ax.opts ? 'many' : ''} ${S.v3 ? 'scale' : ''}">${(ax.opts ? ax.opts.map((o, j) => ['abcde'[j], o.x]) : [['a', ax.a], ['b', ax.b]]).map(([k, l]) => `<button type="button" class="sv-choice ${cur === k ? 'on' : ''}" data-action="answer" data-value="${k}"><b>${k.toUpperCase()}</b><span>${esc(l)}</span></button>`).join('')}</div>
+      <p class="fine-print">${S.v3 ? '위에서 아래로 갈수록 정도가 약해져요. ' : ''}정답은 없어요. 지금 내 마음에 더 가까운 쪽을 골라 주세요.</p>
+    </div>`;
+  }
+  /* v13.5: 궁합 결과에 '지문으로 본 두 사람' — 질문마다 지문 자리와 실제 답을 함께 */
+  function compatFpBox(r, c, who, unlocked) {
+    const X = c && c.v3; if (!X) return '';
+    const V = C.survey.v3, near = (ax, v) => { const o = ax.opts[Math.min(4, Math.max(0, Math.round(v) - 1))]; return o ? o.x : ''; };
+    const me = esc(nameOf(r)) + (r.name ? '님' : '');
+    const free = 2, list = X.links.slice(0, 5);
+    const row = (x, k) => {
+      const lock = !unlocked && k >= free;
+      return `<li class="ccf-${x.cat}"><small>${esc(V.cat[x.cat])}</small><strong>${esc(x.ax.label)}</strong>${lock ? veilP(x.me + x.you) : `<p>${me} '${esc(x.me)}' · ${esc(who)} '${esc(x.you)}'</p>
+        <em>지문으로 보면 ${me} '${esc(near(x.ax, x.fa))}' 쪽 · ${esc(who)} '${esc(near(x.ax, x.fb))}' 쪽</em>`}</li>`;
+    };
+    return `<div class="cc-fp">
+      <p class="ccf-h">${icon('hand')}지문으로 본 두 사람</p>
+      <p class="ccf-sum">질문 ${X.n}개 중 ${me}은 <b>${X.meFit}개</b>, ${esc(who)}${withJosa(who, '은', '는').slice(who.length)} <b>${X.youFit}개</b>를 지문대로 답했어요.</p>
+      <ul class="ccf-list">${list.map(row).join('')}</ul>
+      ${!unlocked && list.length > free ? `<p class="ccf-lock">${icon('lock')}나머지 ${list.length - free}가지는 궁합 상세에서 열려요</p>` : ''}
+      <p class="ccf-note">지문으로 본 자리는 엄지 유형별 성향표(회사 지문 유형 자료 바탕의 초안)로 계산해요. 답이 지문과 달라도 틀린 게 아니에요.</p>
     </div>`;
   }
   function answerSurvey(v) {
     const r = rec(); if (!r || !(C.survey.v2 ? /^[a-e]$/.test(v) : (v === 'a' || v === 'b'))) return;
     r.sset = setOf(r);
-    const n = C.survey.axes.length, i = Math.min(UI.sq || 0, n - 1);
+    const n = SVN(), i = Math.min(UI.sq || 0, n - 1);
     const arr = (r.survey || '').padEnd(n, '-').split('').slice(0, n); arr[i] = v; r.survey = arr.join(''); r.updatedAt = Date.now();
     render({ scrollY: window.scrollY });
     setTimeout(() => { if (UI.screen === 'survey' && UI.recordId === r.id && UI.sq === i) go({ sq: i + 1 }); }, 240);
   }
   function toggleMust(k) {
-    const r = rec(), n = C.survey.axes.length; if (!r || !(k >= 0 && k < n)) return;
+    const r = rec(), n = SVN(); if (!r || !(k >= 0 && k < n)) return;
     const arr = (impOk(r.imp) ? r.imp : '0'.repeat(n)).split('');
     if (arr[k] === '1') arr[k] = '0';
     else if (arr.filter(x => x === '1').length < C.survey.mustMax) arr[k] = '1';
@@ -2877,7 +2963,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     r.imp = arr.join(''); render({ scrollY: window.scrollY });
   }
   function finishSurvey(r) {
-    const n = C.survey.axes.length;
+    const n = SVN();
     if (!surveyDone(r.survey)) { const k = (r.survey || '').padEnd(n, '-').indexOf('-'); return go({ sq: Math.max(0, k) }); }
     if (!impOk(r.imp)) r.imp = '0'.repeat(n);
     postLead({ kind: 'survey', algo: C.algoVersion || '', rid: r.id, survey: r.survey, must: r.imp, set: r.sset || '', atype: C.survey.v2 ? ansType(svAxes(r), r.survey).top : '', thumbs: { L1: type(r.fingers.L1)?.name || '', R1: type(r.fingers.R1)?.name || '' }, ref: DB.ref || '', submittedAt: new Date().toISOString() }).catch(() => {});
@@ -4041,6 +4127,6 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     if (selfLink) setTimeout(() => dialog('내가 보낸 궁합 링크예요', '<p>상대방이 이 링크를 열고 엄지 2개를 골라야 궁합 지수가 나와요.</p><p class="muted-text">상대방 결과 화면의 케미 카드를 저장해서 보내 달라고 하면 같이 볼 수 있어요.</p>'), 400);
   }
   window.FIL_ALGO = Object.freeze({ version: () => (C.algoVersion || ''), radarSet, earnRank, axisLine, bandOf, sumRows, timeFixOf, nickOf, compatOf, compatFull, sajuIndex, sajuOf, pillarsOf, birthNumOf, birthCalcOf, birthMixOf, kyuseiOf, integrateOf, fourOf, deepOf, ansType, svAxes, compatFull, tagsOf, solarBirth, yearInfo, elemRel, tagsOf, type, fusionOf: (r, b) => { const st = sajuOf(r); return st ? fusionBox(r, b, st, monthsOf(st.el), true) : ''; } });
-  window.FIL_DEBUG = { tally, reportState: id => reportState(rec(id)), FINGERS, get records() { return DB.records; }, get ui() { return { ...UI }; }, drawCard: (kind = 'record') => getCard(rec(), kind), shareSupported };
+  window.FIL_DEBUG = { tally, ansType, reportState: id => reportState(rec(id)), FINGERS, get records() { return DB.records; }, get ui() { return { ...UI }; }, drawCard: (kind = 'record') => getCard(rec(), kind), shareSupported };
   init();
 })();
