@@ -1563,3 +1563,26 @@ body.sheet-open{overflow:hidden}
 .match-base{margin:0 0 4px;font-size:12px;color:#9f98b4}
 .match-why{margin:6px 0 4px;padding:0 0 0 16px;font-size:13px;line-height:1.55;color:#d9d3e8}.match-why li{margin:3px 0}
 .clash-why{margin:2px 0 8px;font-size:12.5px;line-height:1.5;color:#c9c3d8}
+/* v12.47 심층 분석 · 후기 */
+.deep-card .dp-eyebrow{margin:0 0 4px;font-size:12px;font-weight:800;color:#ffb45e}
+.deep-card h2{margin:0 0 8px;line-height:1.4}
+.dp-lead{margin:0 0 10px;color:#cfc9de;line-height:1.55}
+.dp-list{list-style:none;margin:0;padding:0}
+.dp-row{padding:12px 0;border-top:1px solid var(--line)}
+.dp-q{margin:0 0 4px;font-weight:800;font-size:14px;color:#f2eef9;display:flex;gap:6px;align-items:center}
+.dp-a{margin:0;line-height:1.6;color:#e2ddee}
+.dp-fix{margin:8px 0 0;padding:9px 11px;border-radius:10px;background:rgba(198,255,94,.09);line-height:1.55;color:#e9ffd0}
+.dp-fix.locked{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#1d1c27;color:#9f98b4}.dp-fix.locked small{width:100%;font-size:11.5px}
+.dp-row.lock .dp-q{color:#bdb6cf}
+.dp-cta{width:100%;margin-top:12px}.dp-note{margin:6px 0 0;font-size:12px;color:#9f98b4;text-align:center}
+.review-card .rv-list{list-style:none;margin:0 0 10px;padding:0}.rv-list li{padding:10px 0;border-top:1px solid var(--line)}
+.rv-t{margin:0 0 4px;line-height:1.55}.rv-m{margin:0;font-size:12px;color:#9f98b4}
+.rv-form textarea{width:100%;box-sizing:border-box;border-radius:10px;padding:10px;background:#17161f;color:#fff;border:1px solid var(--line);font:inherit}
+.rv-agree{display:flex;gap:6px;align-items:center;font-size:12.5px;color:#cfc9de;margin:6px 0 10px}
+.rv-done{color:#c6ff5e;display:flex;gap:6px;align-items:center}
+.method-box{margin:16px 0;padding:14px;border-radius:14px;background:#17161f;border:1px solid var(--line)}
+.method-box h2{font-size:15px;margin:0 0 10px}.method-box summary{font-weight:800;cursor:pointer}
+.mt-steps{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.mt-steps li{display:flex;gap:10px;align-items:flex-start}.mt-steps b{flex:0 0 22px;height:22px;border-radius:50%;background:#c6ff5e;color:#111;display:grid;place-items:center;font-size:12px}
+.mt-steps strong{display:block;font-size:13.5px}.mt-steps small{display:block;font-size:12px;color:#a9a2bd;margin-top:1px}
+.mt-note{margin:10px 0 0;font-size:11.5px;line-height:1.5;color:#9f98b4}
