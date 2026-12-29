@@ -3782,3 +3782,32 @@ window.FIL_CONFIG = {
   if (C.flowTeaser) C.flowTeaser.paid = ['{year}년 사주 12달 흐름', '나의 별(구성기학) 달마다 흐름', '조심할 시기와 대처 방법', '지문 × 사주 × 별 종합 해석'];
   C.algoVersion = 'FIL-2026.12.29-v33';
 })();
+
+/* v13.4 (2026-12-29) 사용자 검수 반영 — 결과 신뢰·다양성·단순한 결제·브랜드 디자인 (문구는 모두 회사 검수 전 초안) */
+(function () {
+  const C = window.FIL_CONFIG; if (!C) return;
+  /* 결과 첫 화면: '한눈에 보기' (무료로 다 보이는 결과) */
+  if (C.resultMenu) C.resultMenu.home = { name: '한눈에 보는 나', childName: '한눈에 보는 우리 아이', icon: 'hand', desc: '엄지와 생년월일로 본 대표 성향 · 무료', childDesc: '엄지와 생년월일로 본 아이의 대표 성향 · 무료' };
+  if (C.resultMenu && C.resultMenu.earn) C.resultMenu.earn.desc = '돈 버는 스타일과 관심 가져 볼 분야';
+  /* '내 강점 쓰는 법' — 운세처럼 들리는 '오늘의 한마디' 대신, 가장 두드러진 지수를 실제로 쓰는 방법 */
+  if (C.summaryRules && C.summaryRules.useTip) C.summaryRules.useTip.adult = {
+    people: '도움이 필요할 땐 혼자 끌어안지 말고 한 사람에게 구체적으로 부탁해 보세요. 사람을 잇는 힘이 가장 잘 쓰이는 순간이에요.',
+    love: '처음 만나는 자리에서 내가 먼저 질문을 건네 보세요. 호감을 주는 힘이 대화를 열어 줘요.',
+    biz: '미뤄 둔 일 하나를 내 기준으로 정하고, 끝낼 날짜를 먼저 적어 보세요. 일을 굴리는 힘은 시작에서 나와요.',
+    mental: '부담되는 일은 가장 작은 단계 하나만 먼저 끝내 보세요. 버티는 힘은 작은 완료에서 커져요.',
+    intuition: '중요한 선택을 앞두면 처음 든 느낌을 적어 두고, 결과와 비교해 보세요. 내 촉이 어디서 잘 맞는지 알게 돼요.'
+  };
+  /* 상품 설명: '맞는 일' → '관심 가져 볼 분야' (지문으로 직업을 정하지 않음) */
+  ['report', 'guest'].forEach(k => { const P = C.products && C.products[k]; if (P && P.desc) P.desc = P.desc.replace('맞는 일 TOP 3', '관심 가져 볼 분야 TOP 3'); });
+  /* 카카오 채널: 무료로 잠금을 여는 용도는 정리하고, 소식 받기 용도로만 */
+  C.kakaoFirst = false;
+  /* 대면검사 정가(250,000원)·특별가(89,000원)는 예전 시안 값. 회사가 실제 정가를 확인하면 true로.
+     확인 전에는 실제 오픈(showPlaceholders: false) 때 '정가 → 할인' 표시를 숨겨 거짓 할인 표시가 되지 않게 한다 */
+  if (C.price) { if (C.price.offlineConfirmed == null) C.price.offlineConfirmed = false; if (!C.price.offlineConfirmed && !C.showPlaceholders) C.price.offlineList = null; }
+  /* 행동 기록: GA4·메타 픽셀 아이디를 넣으면 그쪽으로. 구글 시트에는 아래 이벤트만 */
+  C.analytics = Object.assign({ ga4Id: null, metaPixelId: null, sheetEvents: ['pay_pick', 'pay_done', 'offline_apply', 'review_sent'] }, C.analytics || {});
+  /* 우리 아이 모드 첫 화면 문구 */
+  C.kidFirst = { eyebrow: '부모님께', title: '아이를 바꾸려고 하기 전에,<br>아이를 이해하는 것부터', offline: '전문가에게 열 손가락 모두 확인받기' };
+  if (C.hero && C.hero.child) C.hero.child.lead = '아이를 바꾸려고 하기 전에, 아이를 이해하는 것부터. 손끝 패턴과 태어난 날로 아이의 기질과 잘 맞는 대화법을 살펴보세요.';
+  C.algoVersion = 'FIL-2026.12.29-v34';
+})();
