@@ -3811,3 +3811,15 @@ window.FIL_CONFIG = {
   if (C.hero && C.hero.child) C.hero.child.lead = '아이를 바꾸려고 하기 전에, 아이를 이해하는 것부터. 손끝 패턴과 태어난 날로 아이의 기질과 잘 맞는 대화법을 살펴보세요.';
   C.algoVersion = 'FIL-2026.12.29-v34';
 })();
+
+/* v13.4: '매달 1일 이번 달 흐름 카톡' — 12개월 한 번 결제(1,990원) → 매달 결제(월 990원) 구독으로.
+   실제 매달 결제는 결제 대행사의 정기결제(빌링) 계약이 따로 필요하고, 결제 전 '매달 자동 결제 · 해지 방법'을 꼭 알려야 해요 */
+(function () {
+  const C = window.FIL_CONFIG; if (!C || !C.products || !C.products.monthly) return;
+  Object.assign(C.products.monthly, { name: '매달 1일 이번 달 흐름 카톡 (월 구독)', price: 990, cycle: 'month',
+    desc: '매달 990원 · 매달 1일, 사주로 본 이번 달 흐름과 실천 팁 한 줄을 카톡 채널로 보내 드려요' });
+  if (C.monthlyInfo) {
+    C.monthlyInfo.title = '매달 1일, 이번 달 흐름을 카톡으로';
+    C.monthlyInfo.billing = '매달 990원이 자동 결제돼요. 원할 때 언제든 해지할 수 있고, 해지하면 다음 달부터 결제되지 않아요.';
+  }
+})();

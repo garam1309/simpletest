@@ -2402,11 +2402,12 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   }
   function monthlyCard(r) {
     const P = C.products && C.products.monthly, M = C.monthlyInfo; if (!P || !M || isChild(r)) return '';
-    if (has(r, 'monthly')) return `<section class="card mo-card done"><p class="mo-t">✅ 매달 1일 흐름 카톡 신청 완료</p><p>${C.saju ? C.saju.year : 2027}년 1월부터 매달 1일에 보내 드려요.</p>${r.channel ? '' : `<p class="mo-need">${esc(M.need)}</p>${kakaoBtn()}`}</section>`;
+    if (has(r, 'monthly')) return `<section class="card mo-card done"><p class="mo-t">✅ 매달 1일 흐름 카톡 ${P.cycle === 'month' ? '구독' : '신청'} 완료</p><p>${C.saju ? C.saju.year : 2027}년 1월부터 매달 1일에 보내 드려요.</p>${r.channel ? '' : `<p class="mo-need">${esc(M.need)}</p>${kakaoBtn()}`}</section>`;
     const paid = ['report', 'saju', 'couple', 'guest'].some(k => has(r, k)); if (!paid) return '';
     return `<section class="card mo-card"><p class="mo-badge">마지막으로 하나 더</p><p class="mo-t">📩 ${esc(M.title)}</p>
       <ul>${M.rows.map(x => `<li>${icon('check')}${esc(x)}</li>`).join('')}</ul><p class="mo-sample">${esc(M.sample)}</p>
-      <button type="button" class="btn primary" data-action="pay-monthly">${C.saju ? C.saju.year : 2027}년 12개월 받기 · ${won(priceOf('monthly'))}</button>
+      <button type="button" class="btn primary" data-action="pay-monthly">${P.cycle === 'month' ? `매달 흐름 카톡으로 받기 · 월 ${won(priceOf('monthly'))}` : `${C.saju ? C.saju.year : 2027}년 12개월 받기 · ${won(priceOf('monthly'))}`}</button>
+      ${P.cycle === 'month' && M.billing ? `<p class="mo-bill">${esc(M.billing)}</p>` : ''}
       <p class="mo-need">${esc(M.need)}</p></section>`;
   }
   function starTeaser(r, b) {
@@ -2828,9 +2829,9 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       case 'star': return (starCard(r, b, false) ? starCard(r, b, false) + `<section class="card">${starLuckBlock(r)}</section>` : '') || `<section class="card"><p>생년월일을 넣으면 태어난 해와 달의 별을 볼 수 있어요.</p></section>`;
       case 'offline': return offlineCard(r, 'mid');
       case 'detail': return detailLocked(r, a, b);
-      case 'sum': return `${integratedCard(r, b, false)}${rolesBox(child, true)}${KY() ? (kyuseiOf(r) ? `<button type="button" class="btn ghost go-star" data-action="tab" data-value="star">${icon('star')}나의 별(구성기학) 따로 보기 ${icon('chevron')}</button>` : '') : numberCard(r, b, false)}${paid ? (child ? '' : couponCard(r) + monthlyCard(r)) : ''}${methodBox(child, true)}`;
+      case 'sum': return `${integratedCard(r, b, false)}${rolesBox(child, true)}${KY() ? (kyuseiOf(r) ? `<button type="button" class="btn ghost go-star" data-action="tab" data-value="star">${icon('star')}나의 별(구성기학) 따로 보기 ${icon('chevron')}</button>` : '') : numberCard(r, b, false)}${paid ? journeyCard(r, b) + (child ? '' : couponCard(r) + monthlyCard(r)) : ''}${methodBox(child, true)}`;   // v13.4: 결제 후 '분석 단계'는 종합 분석 맨 아래, 대면검사 쿠폰 바로 위
       /* v13.4: 첫 화면 '한눈에 보기' — 무료로 다 보이는 결과만 모아, 잠긴 종합 분석이 먼저 뜨지 않게 한다 */
-      default: return `${paid ? paidSummary(r, a, b, career) + journeyCard(r, b) : ''}${nickHero(r, a, b)}${kidFirst(r, b)}${summaryCard(r, a, b)}${child ? '' : hiddenCard(r, a, b)}${paid ? '' : journeyCard(r, b)}${!child && !has(r, 'saju') && flowData(r) ? `<section class="card flow-card">${flowSlide(r)}</section>` : ''}${deepCard(r, a, b, false)}${reviewCard(r)}${paid ? '' : '<button type="button" class="text-link st-replay" data-action="story-replay">처음부터 한 장씩 다시 보기</button><button type="button" class="text-link st-replay" data-action="repick-thumbs">엄지 모양 다시 고르기</button>'}`;
+      default: return `${paid ? paidSummary(r, a, b, career) : ''}${nickHero(r, a, b)}${kidFirst(r, b)}${summaryCard(r, a, b)}${child ? '' : hiddenCard(r, a, b)}${paid ? '' : journeyCard(r, b)}${!child && !has(r, 'saju') && flowData(r) ? `<section class="card flow-card">${flowSlide(r)}</section>` : ''}${deepCard(r, a, b, false)}${reviewCard(r)}${paid ? '' : '<button type="button" class="text-link st-replay" data-action="story-replay">처음부터 한 장씩 다시 보기</button><button type="button" class="text-link st-replay" data-action="repick-thumbs">엄지 모양 다시 고르기</button>'}`;
     }
   }
 
@@ -3040,10 +3041,10 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       return `<button type="button" class="pay-opt ${k === 'bundle' ? 'hot' : ''}" data-sheet-action="${k}">
         ${k === 'bundle' ? `<span class="pw-badge hot">${sum > amt ? `${won(sum - amt)} 할인` : '추천'}</span>` : k === 'report' && P.first && firstBuy() ? '<span class="pw-badge">첫 결제 50%</span>' : ''}
         <strong>${esc(P.name)}</strong><small>${esc(P.desc)}${k === 'bundle' && sp.offlineList && sp.offlineSpecial ? ` (${won(sp.offlineList)} → ${won(sp.offlineSpecial)})` : ''}</small>
-        <span class="pw-price">${k === 'report' && P.first && firstBuy() ? `<s>${won(P.price)}</s> ` : sum > amt ? `<s>${won(sum)}</s> ` : ''}<b>${won(amt)}</b></span></button>`;
+        <span class="pw-price">${k === 'report' && P.first && firstBuy() ? `<s>${won(P.price)}</s> ` : sum > amt ? `<s>${won(sum)}</s> ` : ''}<b>${won(amt)}</b>${P.cycle === 'month' ? '<small> / 월</small>' : ''}</span></button>`;
     };
     track('pay_open', { item });
-    const PN = C.payment || {}, mo = opts.length === 1 && opts[0] === 'monthly', payNote = mo ? `<ul class="pay-faq"><li>${icon('check')}<span>${esc((C.monthlyInfo && C.monthlyInfo.need) || '')}</span></li>${PN.refund && !/^\[/.test(PN.refund) ? `<li>${icon('check')}<span>${esc(PN.refund)}</span></li>` : ''}</ul>` : `<ul class="pay-faq">
+    const PN = C.payment || {}, mo = opts.length === 1 && opts[0] === 'monthly', payNote = mo ? `<ul class="pay-faq">${C.monthlyInfo && C.monthlyInfo.billing ? `<li>${icon('check')}<span>${esc(C.monthlyInfo.billing)}</span></li>` : ''}<li>${icon('check')}<span>${esc((C.monthlyInfo && C.monthlyInfo.need) || '')}</span></li>${PN.refund && !/^\[/.test(PN.refund) ? `<li>${icon('check')}<span>${esc(PN.refund)}</span></li>` : ''}</ul>` : `<ul class="pay-faq">
       <li>${icon('check')}<span>${esc(PN.notice || '')} 다른 휴대폰에서는 보이지 않으니, 결과지 이미지를 저장해 두세요.</span></li>
       <li>${icon('check')}<span>궁합은 상대방이 무료로 참여해요. 상세 풀이는 결제한 사람 휴대폰에서 열려요.</span></li>
       ${PN.refund && !/^\[/.test(PN.refund) ? `<li>${icon('check')}<span>${esc(PN.refund)}</span></li>` : ''}
