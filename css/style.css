@@ -1979,3 +1979,4 @@ details.cam-tip summary b{color:#15213b}details.cam-tip ul{margin:0 14px 12px 32
 .sig-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
 .sig-chips li{min-width:0;padding:8px 4px}.sig-chips b{font-size:14px;word-break:keep-all}
 .ex-lock .ph-row{filter:none;opacity:.6}
+.mo-bill{margin-top:8px;font-size:12.5px;line-height:1.5;color:#3a4560}
