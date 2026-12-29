@@ -316,7 +316,7 @@ window.FIL_CONFIG = {
   lead: {
     endpoint: null,
     marketingConsent: '[광고성 정보 수신 동의 문구 — 카카오톡 알림톡·문자로 받을 내용(풀이 업데이트·이벤트·할인 안내), 보유 기간, 언제든 수신 거부 가능하다는 안내를 회사 기준으로 적어 주세요]',
-    consent: '[개인정보 수집·이용 동의 문구 — 수집 항목(별명 또는 이름·생년월일(선택)·고른 지문 모양, 대면검사 신청 시 연락처), 이용 목적(풀이 제공·상담 연락), 보유 기간, 동의 거부 시 불이익을 회사 기준으로 적어 주세요]'
+    consent: '[개인정보 수집·이용 동의 문구 — 수집 항목(별명 또는 이름·생년월일(필수)·태어난 시간(선택)·고른 지문 모양, 대면검사 신청 시 연락처), 이용 목적(풀이 제공·상담 연락), 보유 기간, 동의 거부 시 불이익을 회사 기준으로 적어 주세요]'
   },
 
   /* 가격 (원) */
@@ -3705,5 +3705,68 @@ window.FIL_CONFIG = {
       { k: '신청 방법', v: '아래에서 신청하면 담당자가 연락드려 일정을 함께 정해요.' }
     ]
   };
-  C.algoVersion = 'FIL-2026.12.29-v26';
+  C.algoVersion = 'FIL-2026.12.29-v30';
+})();
+
+/* v12.51: '전부 다'라는 이름이 무엇인지 알기 어렵다는 의견 → 화면에서는 '전체 결제'로 부름 */
+(function () { const C = window.FIL_CONFIG; if (C && C.products && C.products.bundle) C.products.bundle.name = C.products.bundle.name.replace(/^전부 다/, '전체 결제'); })();
+
+/* v12.54: 카메라는 '확대해서 보는 용도'로만 — 사진 업로드와 구분 */
+(function () { const C = window.FIL_CONFIG; if (!C || !C.cameraTip) return;
+  C.cameraTip.title = '카메라로 확대해서 보면 훨씬 잘 보여요';
+  C.cameraTip.lines = ['휴대폰 카메라를 켜고 화면을 2배로 확대해서 엄지를 비춰 보세요', '플래시를 켜면 줄무늬가 또렷하게 보여요', '엄지 가운데 무늬가 어느 쪽으로 흐르는지 보면 돼요']; })();
+
+/* =====================================================================
+ * 2026-12-29 v12.55 — 상품 설명 한곳에서 관리 (결제 창 · 상품 상자 · 버튼 모두 여기서 가져감)
+ * 이름(name) · 범위(scope) · 들어 있는 것(includes)을 고치면 모든 결제 화면이 같이 바뀌어요.
+ * 결제 후 달라지는 점(C.payChange)도 결제 직전 · 결제 직후 화면에 똑같이 들어가요.
+ * ===================================================================== */
+(function () {
+  const C = window.FIL_CONFIG; if (!C || !C.products) return;
+  C.productInfo = {
+    report: { name: '평생 지문 전체 풀이', childName: '우리 아이 평생 지문 전체 풀이', scope: '평생 바뀌지 않는 성향 중심',
+      includes: ['검지까지 본 숨은 성향 · 말하는 방식과 결정하는 방식', '장점이 단점이 되는 순간과 해결 방법 7가지', '겉과 속이 다른 이유 · 덜 드러난 힘 키우는 법', '돈 버는 스타일 1~5위 · 맞는 일 TOP 3', '나의 별(구성기학) 성향 상세 풀이'],
+      childIncludes: ['검지까지 본 우리 아이 숨은 힘 · 말하는 방식과 고르는 방식', '장점이 단점이 되는 순간과 도와주는 방법 7가지', '겉과 속이 다른 이유 · 덜 드러난 힘 키워 주는 법', '양육 사용설명서 5가지 (설명·꾸중·위로·놀이·성향 차이)', '나의 별(구성기학) 성향 상세 풀이'] },
+    saju: { name: '2027년 흐름', scope: '올해 시간 흐름 중심',
+      includes: ['사주 12개월 흐름 · 좋은 달과 조심할 달', '나의 별(구성기학) 2027년 달마다 흐름', '지문 × 사주 같이 읽기 · 올해 꼭 할 3가지', '나를 채워 주는 색 · 숫자'] },
+    couple: { name: '궁합 상세', childName: '엄마·아빠와 궁합 상세', scope: '두 사람 사이 중심',
+      includes: ['잘 맞는 점 · 부딪히는 점 전부', '서로 편하게 대화하는 방법', '결정적 한 가지 (상대는 무료 참여)'] },
+    guest: { name: '초대 특가 (궁합 상세 + 내 지문 전체 풀이)', scope: '초대받은 사람 전용',
+      includes: ['궁합 상세 · 부딪히는 점 · 대화하는 방법', '검지까지 본 내 숨은 성향', '장점이 단점이 되는 순간과 해결 방법 7가지'] },
+    integ: { name: '지문 · 사주 · 나의 별 통합 해석', childName: '지문 · 나의 별 통합 해석', scope: '전체 결제 전용',
+      includes: ['세 분석이 똑같이 말한 성향 · 다르게 나온 점', '활용 팁 · 주의할 점'] },
+    bundle: { name: '전체 결제 · 모두 열기', scope: '지문 + 2027년 흐름 + 궁합 + 통합 해석 + 대면검사 할인 쿠폰' }
+  };
+  const PI = C.productInfo;
+  ['report', 'saju', 'couple', 'guest'].forEach(k => { if (C.products[k] && PI[k]) { C.products[k].name = PI[k].name; C.products[k].desc = `${PI[k].scope} · ${PI[k].includes.slice(0, 3).join(' · ')}`; } });
+  if (C.products.bundle) { C.products.bundle.name = '전체 결제 (평생 지문 + 2027년 흐름 + 궁합 + 통합 해석)'; C.products.bundle.desc = '평생 지문 전체 풀이 · 2027년 흐름 · 궁합 상세 · 통합 해석 + 대면 지문검사 할인 쿠폰'; }
+  /* 결제 후 달라지는 점 — 결제 직전(가려 둔 이야기·결제 창)과 결제 직후(검지 안내)에 같은 문장 */
+  C.payChange = {
+    title: '결제 후 달라지는 점 · 엄지로 본 나에서, 네 손가락으로 본 나로',
+    rows: [['지금', '엄지 2개로 본 기본 성향'], ['추가', '검지 2개로 본 말하는 방식과 결정하는 방식'], ['결과', '네 손가락을 종합한 심층 분석']],
+    note: '단순히 결과가 늘어나는 게 아니라, 분석에 쓰는 정보가 달라져요.'
+  };
+  C.indexTime = '검지 2개 추가 선택 · 약 1분';
+  /* 결제 확인 서버 주소 (PG 연결 후). 비어 있으면 결제 페이지에서 돌아와도 열지 않고 문의 안내만 보여요 */
+  if (C.payment && !('verifyUrl' in C.payment)) C.payment.verifyUrl = null;
+  if (C.analysisRoles) { const s = C.analysisRoles.items.find(x => x.id === 'saju'); if (s) s.tag = '생년월일 · 태어난 시간(선택)'; }
+  if (C.resultMenu && C.resultMenu.offline) C.resultMenu.offline.name = '전문가 대면 지문검사 신청';
+  C.algoVersion = 'FIL-2026.12.29-v31';
+})();
+
+/* v13.0 디자인 개편: 큰 모양 색을 네이비·화이트·옐로 바탕에 맞게 (선택 테두리·카드 점 색) */
+(function () { const C = window.FIL_CONFIG; if (!C) return;
+  const G = { arch: '#6F86E8', loop: '#E58FAE', whorl: '#F6C343', other: '#9FB4E6' };
+  (C.patternGroups || []).forEach(g => { if (G[g.id]) g.color = G[g.id]; });
+  (C.types || []).forEach(t => { if (G[t.group]) t.color = G[t.group]; t.ink = '#15213B'; });
+  const I = { sum: 'link', detail: 'hand', saju: 'sun', star: 'star', manual: 'list', radar: 'chart', earn: 'coin', compat: 'heart', offline: 'chat' };
+  Object.entries(I).forEach(([k, v]) => { if (C.resultMenu && C.resultMenu[k]) C.resultMenu[k].icon = v; });
+  const R = { fp: 'hand', saju: 'sun', star: 'star', mix: 'link' };
+  ((C.analysisRoles && C.analysisRoles.items) || []).forEach(x => { if (R[x.id]) x.icon = R[x.id]; });
+  C.hero = {
+    adult: { title: '당신은 당신을<br>얼마나 알고 있나요?', lead: '손끝에 담긴 패턴과 태어난 날의 흐름으로, 미처 발견하지 못한 나를 만나 보세요.' },
+    child: { title: '우리 아이는<br>어떤 아이일까요?', lead: '손끝에 담긴 패턴과 태어난 날의 흐름으로, 아이의 타고난 기질과 잘 맞는 대화법을 만나 보세요.' },
+    time: '처음이라면 2~3분 · 엄지 2개와 생년월일은 무료'
+  };
+  C.algoVersion = 'FIL-2026.12.29-v32';
 })();
