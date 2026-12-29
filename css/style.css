@@ -1586,3 +1586,120 @@ body.sheet-open{overflow:hidden}
 .mt-steps li{display:flex;gap:10px;align-items:flex-start}.mt-steps b{flex:0 0 22px;height:22px;border-radius:50%;background:#c6ff5e;color:#111;display:grid;place-items:center;font-size:12px}
 .mt-steps strong{display:block;font-size:13.5px}.mt-steps small{display:block;font-size:12px;color:#a9a2bd;margin-top:1px}
 .mt-note{margin:10px 0 0;font-size:11.5px;line-height:1.5;color:#9f98b4}
+
+/* ===== v12.49 추가 개선 ===== */
+/* 세 가지 분석의 역할 */
+.roles-box{margin:16px 0;padding:14px;border-radius:14px;background:#17161f;border:1px solid var(--line)}
+.roles-box h2{font-size:15px;margin:0 0 10px}.roles-box summary{font-weight:800;cursor:pointer}
+.roles-box.compact{margin:14px 0 0}
+.role-list{display:grid;gap:8px;margin-top:8px}
+.role-list li{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:12px;background:#1f1d2b}
+.role-list li.rl-fp{background:linear-gradient(150deg,#26331a,#1b1d16);border:1px solid #4a6b1c}
+.rl-ic{flex:0 0 28px;font-size:20px;line-height:28px;text-align:center}
+.rl-h{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rl-h strong{font-size:14.5px}
+.rl-h em{font-style:normal;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#2e2a40;color:#cfc6ff}
+.rl-fp .rl-h em{background:var(--lime);color:#14170c}
+.rl-b{display:block;font-size:11.5px;color:var(--dim);margin-top:1px}
+.role-list p:not(.rl-h){font-size:13px;line-height:1.5;color:#d8d2e6;margin-top:3px}
+.rl-note{margin-top:10px;font-size:12px;line-height:1.55;color:#a9a2bd}
+/* 엄지 직접 확인 안내 */
+.self-check-note{display:flex;gap:8px;align-items:flex-start;margin:-4px 0 12px;padding:10px 12px;border-radius:12px;background:#2a2413;border:1px solid #6b5a1c;font-size:13.5px;line-height:1.5;color:#ffe9b0}
+.self-check-note .icon{width:18px;height:18px;margin-top:2px;color:#ffd36b}.self-check-note b{color:#fff}
+.finger-id p b{color:var(--lime)}
+/* 처음 화면 생년월일 */
+.birth-main input{border-color:#5c6b33}
+.text-link.no-birth{display:block;margin:-6px auto 14px;font-size:13.5px;color:var(--dim);text-decoration:underline}
+/* 결제 후 검지 안내 */
+.pst-steps{display:flex;gap:6px;margin:10px 0 4px}
+.pst-steps li{flex:1;display:flex;gap:6px;align-items:center;padding:7px 8px;border-radius:10px;background:#1d2412;font-size:12px;line-height:1.3;color:#cbd6b0}
+.pst-steps b{flex:0 0 20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#3a4a1c;color:#e6ffb0;font-size:11px}
+.pst-steps b .icon{width:13px;height:13px}
+.pst-steps li.done b{background:var(--lime);color:#14170c}
+.pst-steps li.cur{background:#3a4d12;color:#fff;font-weight:800;outline:1.5px solid var(--lime)}
+.paid-step .pst-why{margin-top:8px;color:#e6ffb0}
+.paid-step .pst-gh{margin-top:10px;font-weight:800;color:#fff}
+.pst-get{display:grid;gap:4px;margin-top:6px}.pst-get li{display:flex;gap:6px;align-items:flex-start;font-size:13.5px;line-height:1.45;color:#e6ffb0}
+.pst-get .icon{width:16px;height:16px;margin-top:2px;color:var(--lime)}
+.paid-step.mini .pst-steps{margin-bottom:0}
+/* 흐름 미리보기 */
+.flow-slide{text-align:left}
+.fs-eyebrow{font-size:12.5px;font-weight:800;color:var(--lime)}
+.flow-slide h2{font-size:21px;line-height:1.35;margin:4px 0 8px}
+.fs-lead{font-size:14px;line-height:1.55;color:#cfc8de}
+.fs-rows{display:grid;gap:8px;margin:14px 0}
+.fs-rows li{padding:11px 12px;border-radius:12px;background:#1f1d2b;border:1px solid #302b42}
+.fs-rows li>span{display:block;font-size:12.5px;color:#b9b1cc}.fs-rows li>span b{color:#fff}
+.fs-rows strong{display:block;margin-top:3px;font-size:15px;line-height:1.45}
+.fs-rows li.lock{border-style:dashed;border-color:#5a4f7a}
+.m-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.m-chip{padding:3px 9px;border-radius:999px;background:#2e2a40;font-size:13px;font-weight:800;color:#fff}
+.m-chip.lock{filter:blur(3px);user-select:none}
+.fs-none{font-style:normal;font-size:13px;color:var(--dim)}
+.fs-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
+.fs-cmp>div{padding:10px;border-radius:12px;background:#1b2414;border:1px solid #3b5418}
+.fs-cmp>div.paid{background:#221d33;border-color:#4b3f75}
+.fs-cmp p{font-size:12.5px;font-weight:850;margin-bottom:5px}
+.fs-cmp li{display:flex;gap:4px;align-items:flex-start;font-size:12px;line-height:1.45;color:#d8d2e6;margin-top:3px}
+.fs-cmp .icon{width:14px;height:14px;margin-top:2px;flex-shrink:0}
+.fs-cmp div:not(.paid) .icon{color:var(--lime)}.fs-cmp .paid .icon{color:#bfaeff}
+.fs-pay,.ky-pay{width:100%;margin-top:4px}
+.fs-open{display:flex;gap:6px;font-size:13px;color:#e6ffb0}
+.fs-basis{margin-top:10px;font-size:11.5px;line-height:1.5;color:#8f889f}
+.flow-card{padding:16px 14px}
+.flow-slide .roles-box.compact{margin:10px 0 14px}
+/* 구성기학 한눈에 보기 */
+.ky-mood{margin:10px 0 14px;padding:12px;border-radius:12px;background:#1f1d2b;border:1px solid #3a3352}
+.km-h{font-size:13px;font-weight:850;color:#e9e4f5;margin-bottom:6px}
+.ky-mood ul{display:grid;gap:8px}.ky-mood li>span{font-size:12.5px;color:#b9b1cc}.ky-mood li>span b{color:#fff}
+.km-q{margin-top:10px;font-size:13px;line-height:1.5;font-weight:700;color:#ffd9f0}
+/* 결과 메뉴 */
+.r-menu-wrap{margin:0 0 12px}
+.r-menu-h{font-size:13px;font-weight:850;color:#fff;margin:2px 0 6px}.r-menu-h small{font-weight:600;color:var(--dim);margin-left:4px}
+.r-tabs.r-menu{position:static;display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:6px;margin:0;padding:0;overflow:visible;background:none}
+.r-menu .r-tab{position:relative;display:grid;justify-items:center;gap:2px;padding:8px 2px;border-radius:12px;border:1px solid #3a3450;background:#1a1824;font-size:12.5px;line-height:1.25;text-align:center}
+.r-menu .r-tab.on{background:var(--lime);border-color:var(--lime);color:#14170c}
+.rm-ic{font-size:17px;line-height:1.1}
+.rm-lock{position:absolute;top:3px;right:4px}.rm-lock .icon{width:12px;height:12px;color:#bfaeff}
+.r-tab.on .rm-lock .icon{color:#14170c}
+.r-menu-desc{margin-top:8px;padding:8px 11px;border-radius:10px;background:#1f1d2b;font-size:13px;line-height:1.45;color:#cfc8de}.r-menu-desc b{color:#fff}
+/* 다른 분석 안내 */
+.other-menus{margin-top:18px;padding:14px;border-radius:16px;background:#17161f;border:1px solid var(--line)}
+.other-menus h2{font-size:15px;margin-bottom:8px}
+.other-menus ul{display:grid;gap:6px}
+.other-menus button{width:100%;display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;border:1px solid #302b42;background:#1f1d2b;text-align:left}
+.om-ic{font-size:20px;flex:0 0 26px;text-align:center}
+.om-t{flex:1;min-width:0}.om-t strong{display:block;font-size:14px}.om-t small{display:block;font-size:12px;line-height:1.4;color:var(--dim)}
+.om-tag{font-style:normal;flex-shrink:0;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#26331a;color:var(--lime)}
+.om-tag.lock{background:#2e2a40;color:#cfc6ff}.om-tag.part{background:#3a2f17;color:#ffd36b}
+.other-menus .icon{width:18px;height:18px;color:var(--dim)}
+/* 분석 단계 */
+.journey-card .jc-h{font-size:16px;font-weight:850}
+.jc-sub{font-size:13px;color:var(--dim);margin-top:2px}
+.jc-steps{display:grid;gap:0;margin-top:12px}
+.jc-steps li{position:relative;display:flex;gap:10px;padding:0 0 12px}
+.jc-steps li:not(:last-child)::before{content:'';position:absolute;left:11px;top:24px;bottom:0;width:2px;background:#302b42}
+.jc-steps li.done:not(:last-child)::before{background:#4a6b1c}
+.jc-steps b{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#2e2a40;color:#cfc6dc;font-size:12px;position:relative}
+.jc-steps b .icon{width:14px;height:14px}
+.jc-steps li.done b{background:var(--lime);color:#14170c}
+.jc-steps li.next b{background:#fff;color:#14170c;box-shadow:0 0 0 4px rgba(198,255,94,.25)}
+.jc-steps strong{display:block;font-size:14.5px;line-height:1.35}.jc-steps strong em{font-style:normal;font-size:11px;font-weight:850;padding:1px 7px;margin-left:4px;border-radius:999px;background:var(--lime);color:#14170c;vertical-align:2px}
+.jc-steps small{display:block;font-size:12.5px;line-height:1.45;color:#a9a2bd;margin-top:2px}
+.jc-steps li.done strong{color:#cfe8a0}
+.jc-steps li>div{flex:1;min-width:0}
+.jc-steps .btn{margin-top:8px}
+.jc-form{margin-top:8px}.jc-form .field{margin-bottom:8px}
+/* 결제 전 지문 상세분석 메뉴 */
+.detail-locked .dl-eyebrow{font-size:12.5px;font-weight:800;color:var(--lime)}
+.detail-locked h2{font-size:19px;line-height:1.35;margin:4px 0 8px}
+.dl-why{font-size:13.5px;line-height:1.55;color:#cfc8de}
+.detail-locked .pst-steps li{background:#1f1d2b;color:#cfc8de}.detail-locked .pst-steps b{background:#2e2a40;color:#cfc6dc}
+.detail-locked .pst-steps li.done b{background:var(--lime);color:#14170c}
+.detail-locked .pst-get li{color:#d8d2e6}.detail-locked .pst-get .icon{color:#bfaeff}
+/* 대면검사 안내 */
+.offline-guide h2{font-size:15px;margin-bottom:8px}
+.offline-guide dl{margin:0;display:grid;gap:10px}
+.offline-guide dt{font-size:12.5px;font-weight:850;color:var(--lime)}
+.offline-guide dd{margin:2px 0 0;font-size:14px;line-height:1.55;color:#e2dcee}
+.og-coupon{margin-top:12px;font-size:14px}
+.oc-proof{display:flex;gap:6px;align-items:center;margin-top:10px;font-size:13px;color:#cfc8de}.oc-proof .icon{width:16px;height:16px;color:var(--lime)}
