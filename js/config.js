@@ -3770,3 +3770,15 @@ window.FIL_CONFIG = {
   };
   C.algoVersion = 'FIL-2026.12.29-v32';
 })();
+
+/* v13.3: 구성기학(나의 별) 상세 풀이와 2027 달마다 흐름은 전체 결제(3,900원) 전용 — 지문 풀이(990원) · 2027 사주(1,990원)에는 들어 있지 않아요 */
+(function () { const C = window.FIL_CONFIG, PI = C && C.productInfo; if (!PI) return;
+  const drop = (arr, word) => (arr || []).filter(x => !x.includes(word));
+  PI.report.includes = drop(PI.report.includes, '나의 별'); PI.report.childIncludes = drop(PI.report.childIncludes, '나의 별');
+  PI.saju.name = '2027년 사주 흐름'; PI.saju.includes = drop(PI.saju.includes, '나의 별');
+  PI.star = { name: '나의 별(구성기학) 상세 풀이 · 2027 달마다 흐름', scope: '전체 결제 전용', includes: ['본명성 × 월명성 두 별 상세 풀이', '2027년 내 별의 달마다 자리 · 힘이 실리는 달과 쉬어 갈 달'] };
+  ['report', 'saju'].forEach(k => { if (C.products[k]) C.products[k].desc = `${PI[k].scope} · ${PI[k].includes.slice(0, 3).join(' · ')}`; if (C.products[k]) C.products[k].name = PI[k].name; });
+  if (C.products.bundle) C.products.bundle.desc = '평생 지문 전체 풀이 · 2027년 사주 흐름 · 나의 별(구성기학) 상세 · 궁합 상세 · 통합 해석 + 대면 지문검사 할인 쿠폰';
+  if (C.flowTeaser) C.flowTeaser.paid = ['{year}년 사주 12달 흐름', '나의 별(구성기학) 달마다 흐름', '조심할 시기와 대처 방법', '지문 × 사주 × 별 종합 해석'];
+  C.algoVersion = 'FIL-2026.12.29-v33';
+})();

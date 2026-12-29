@@ -45,7 +45,7 @@
   /* v12.55: 상품 이름·범위·내용은 config.js C.productInfo 한곳에서 가져와요 */
   const piOf = (r, k) => { const P = (C.productInfo || {})[k] || {}, child = isChild(r); return { name: (child && P.childName) || P.name || ((C.products || {})[k] || {}).name || k, scope: P.scope || '', includes: (child && P.childIncludes) || P.includes || [] }; };
   const planRows = r => { const sp = C.price || {}; return [
-    ...['report', 'saju', 'couple', 'integ'].map(k => { const P = piOf(r, k); return [k, P.name, `${P.scope ? P.scope + ' · ' : ''}${P.includes.slice(0, 2).join(' · ')}`]; }),
+    ...['report', 'saju', 'star', 'couple', 'integ'].map(k => { const P = piOf(r, k); return [k, P.name, `${P.scope ? P.scope + ' · ' : ''}${P.includes.slice(0, 2).join(' · ')}`]; }),
     ['coupon', '대면 지문검사 할인 쿠폰', `${sp.offlineList && sp.offlineSpecial ? `${won(sp.offlineList)} → ${won(sp.offlineSpecial)} · ` : ''}${sp.couponTerms && !/^\[/.test(sp.couponTerms) ? sp.couponTerms : '전문가 1:1 상담'}`]]; };
   const planBox = (r, k, attr) => {
     const P = C.products[k], all = k === 'bundle', sum = sumAll();
@@ -63,13 +63,13 @@
         <ul class="pl-out">${OUT.map(x => `<li><span aria-hidden="true">✕</span><span>${esc(x)}</span></li>`).join('')}</ul>
       </button>`;
     }
-    const rows = planRows(r).map(([id, t, d]) => { const on = all || id === k; return `<li class="${on ? 'on' : 'off'}">${on ? icon('check') : '<span class="pl-x" aria-hidden="true">—</span>'}<span><b>${esc(t)}</b>${on && d ? `<small>${esc(d)}</small>` : ''}</span>${all && id !== 'coupon' && id !== 'integ' ? `<em>${won(priceOf(id))}</em>` : all && id === 'integ' ? '<em class="pl-only">전체 결제 전용</em>' : ''}</li>`; }).join('');
+    const rows = planRows(r).map(([id, t, d]) => { const on = all || id === k; return `<li class="${on ? 'on' : 'off'}">${on ? icon('check') : '<span class="pl-x" aria-hidden="true">—</span>'}<span><b>${esc(t)}</b>${on && d ? `<small>${esc(d)}</small>` : ''}</span>${all && !['coupon', 'integ', 'star'].includes(id) ? `<em>${won(priceOf(id))}</em>` : all && (id === 'integ' || id === 'star') ? '<em class="pl-only">전체 결제 전용</em>' : ''}</li>`; }).join('');
     return `<button type="button" class="plan ${all ? 'plan-all' : 'plan-one'}" ${attr}>
-      ${all ? `<span class="pw-badge hot">${won(sum - P.price)} 할인 + 쿠폰</span>${couponGap() ? `<span class="pl-coupon">🎟 대면 지문검사 <b>${won(couponGap())} 할인</b> 쿠폰 포함</span>` : ''}` : ''}
-      <span class="plan-head"><strong>${all ? '전체 결제 · 모두 열기' : `${esc(planRows(r).find(x => x[0] === k)[1])}만`}</strong><span class="plan-price">${all ? `<s>${won(sum)}</s>` : ''}<b>${won(P.price)}</b></span></span>
+      ${all ? `<span class="pw-badge hot">${ownedPaid(r) ? `이미 산 ${won(ownedPaid(r))} 빼고 차액만` : `${won(sum - P.price)} 할인 + 쿠폰`}</span>${couponGap() ? `<span class="pl-coupon">🎟 대면 지문검사 <b>${won(couponGap())} 할인</b> 쿠폰 포함</span>` : ''}` : ''}
+      <span class="plan-head"><strong>${all ? '전체 결제 · 모두 열기' : `${esc(planRows(r).find(x => x[0] === k)[1])}만`}</strong><span class="plan-price">${all ? `<s>${won(sum)}</s>` : ''}<b>${won(priceOf(k))}</b></span></span>
       <ul>${rows}</ul>
       ${all && !answered(r.fingers.L2) ? `<span class="pl-step">결제 후 내 검지 2개를 확인하면 상세 분석이 열려요 · 필수 단계 · ${esc(C.indexTime || '약 1분')}</span>` : ''}
-      ${all ? `<span class="plan-more">${won(priceOf('report'))}에 ${won(P.price - priceOf('report'))}만 더하면 사주 · 궁합 · 통합 해석 · 대면 쿠폰까지</span>` : ''}
+      ${all && !ownedPaid(r) ? `<span class="plan-more">${won(priceOf('report'))}에 ${won(P.price - priceOf('report'))}만 더하면 사주 · 궁합 · 통합 해석 · 대면 쿠폰까지</span>` : ''}
     </button>`;
   };
   const couponGap = () => { const sp = C.price || {}; return sp.offlineList && sp.offlineSpecial ? sp.offlineList - sp.offlineSpecial : 0; };
@@ -1119,7 +1119,9 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     return out.length ? out : tagsOld(a, b);
   }
   const won = n => `${Number(n).toLocaleString('ko-KR')}원`;
-  const priceOf = item => { const P = C.products && C.products[item]; if (!P) return 0; return item === 'report' && P.first && firstBuy() ? P.first : P.price; };
+  /* v13.3: 이미 산 상품이 있으면 전체 결제는 차액만 (최소 990원) */
+  const ownedPaid = r => !r || !Array.isArray(r.items) || r.items.includes('bundle') ? 0 : ['report', 'saju', 'couple'].filter(k => r.items.includes(k)).reduce((t, k) => t + ((C.products[k] || {}).price || 0), 0);
+  const priceOf = item => { const P = C.products && C.products[item]; if (!P) return 0; if (item === 'bundle') { const paid = ownedPaid(rec()); if (paid) return Math.max(990, P.price - paid); } return item === 'report' && P.first && firstBuy() ? P.first : P.price; };
 
   /* ---------- 사주: 생년월일 → 일간(태어난 날의 천간). (JDN + 9) % 10, lunar-javascript와 1925~2029년 대조 검증 ---------- */
   /* ---------- 사주 엔진 v2: 여덟 글자(연·월·일·시주) · 오행 · 음양 ----------
@@ -1576,7 +1578,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   /* 나의 별 탭: 그해·그달 판에서 내 별의 자리 */
   function starLuckBlock(r) {
     const K = window.FIL_KYUSEI, hon = kyHon(r), S = C.saju, PZ = C.kyusei && C.kyusei.palace; if (!K || !hon || !PZ || !S) return '';
-    const Yf = K.yearFortune(S.year, hon), P = PZ[Yf.palace], ML = K.monthFortunes(S.year, hon), open = has(r, 'saju');
+    const Yf = K.yearFortune(S.year, hon), P = PZ[Yf.palace], ML = K.monthFortunes(S.year, hon), open = starOpen(r);
     const rows = ML.map((x, i) => { const Q = PZ[x.palace], show = open || i < 2; return `<li class="${show ? '' : 'ml-lock'}"><b>${x.from}~</b><span class="ml-gz">${esc(x.jie)}<small>판 가운데 ${x.center}</small></span><div>${show ? `<p><em>${esc(Q.name)}</em> ${esc(Q.month)}</p>` : `<p class="blurred-block" aria-hidden="true">${esc(Q.month)}</p>`}</div></li>`; }).join('');
     return `<div class="sj-luck ky-luck">
       <p class="sl-t">🌟 ${S.year}년 나의 별 흐름 <small>그해 판 가운데 별 ${Yf.center} ${esc(starName(Yf.center))}</small></p>
@@ -1586,7 +1588,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
         ${open ? '' : `<p class="km-q">언제 밀고 언제 쉬어야 할까요? 가려진 달과 그달에 할 일은 사주 상세분석에서 열려요.</p>`}<p class="fs-basis">${esc(km.M.basis)}</p></div>`; })()}
       <p class="sl-t">달마다 내 별의 자리 <small>절기가 바뀌는 날부터</small></p>
       <ul class="ml-list">${rows}</ul>
-      ${open ? '' : `<p class="ky-more">${icon('lock')}나머지 달별 자리와 대처 방법은 사주 결제(${won(priceOf('saju'))}) 또는 전체 결제(${won(priceOf('bundle'))}) 후 볼 수 있어요</p>${C.products && C.products.saju && payReady(r) ? `<button type="button" class="btn primary ky-pay" data-action="pay" data-value="saju">${icon('lock')}${S.year}년 내 별 흐름 전부 열기 · ${won(priceOf('saju'))}</button>` : ''}`}
+      ${open ? '' : `<p class="ky-more">${icon('lock')}나머지 달별 자리와 대처 방법은 전체 결제(${won(priceOf('bundle'))}) 후 볼 수 있어요</p>${C.products && C.products.bundle && payReady(r) ? `<button type="button" class="btn primary ky-pay" data-action="pay-only" data-value="bundle">${icon('lock')}${S.year}년 내 별 흐름 전부 열기 · ${won(priceOf('bundle'))}</button>` : ''}`}
     </div>`;
   }
   /* 여덟 글자 + 오행 분포 (무료) · 기운별 생활 조언 (사주 결제) */
@@ -1687,7 +1689,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       } else if (C.saju) out.push({ e: '📅', t: `${C.saju.year}년 돈이 들어오는 달은 언제?`, show: '생년월일만 넣으면 몇 번인지 바로 나와요.', hide: '', note: "'✨ 2027 사주' 탭에서 무료로 확인", k: 'saju', open: false });
     }
     { const ky = kyuseiOf(r); if (ky && ky.sure && C.kyusei) { const D = C.kyusei.star[ky.hon][child ? 'child' : 'adult'], first = child ? D.play : D.people, [sh, hd] = cutText(first);
-      out.push({ e: '🌟', t: `나의 별 상세 풀이 · ${starName(ky.hon)} × ${starName(ky.get)}`, show: sh, hide: hd, k: 'report', open }); } }
+      out.push({ e: '🌟', t: `나의 별 상세 풀이 · ${starName(ky.hon)} × ${starName(ky.get)}`, show: sh, hide: hd, k: 'bundle', open: starOpen(r), note: `전체 결제(${won(priceOf('bundle'))}) 후 열려요` }); } }
     { const ig = integrateOf(r, b); if (ig && C.integrate) { const V = C.integrate.vocab, t0 = ig.core[0];
       out.push({ e: '🧩', t: child ? '지문 · 나의 별 통합 해석' : '지문 · 사주 · 나의 별 통합 해석', show: `핵심 키워드 ${ig.core.map(t => V[t].label).join(' · ')}`, hide: t0 ? V[t0].tip + ' ' + V[t0].care : '', k: 'bundle', open: integOpen(r) }); } }
     out.push({ e: '🔍', t: child ? '검지로 살펴보는 숨은 힘' : '검지로 살펴보는 숨은 성향', show: '엄지로는 안 보이는 숨은 지수가 검지에 있어요.', hide: '', note: open ? '' : '결제 후 검지 2개만 고르면 바로 열려요 · 20초', k: 'report', open });
@@ -1763,7 +1765,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   /* 결제로 열린 분석 메뉴 (결과 메뉴 이름 · 설명 그대로) */
   function openedMenus(r) {
     const child = isChild(r), list = [];
-    const on = { detail: has(r, 'report'), saju: !child && has(r, 'saju'), star: KY() && !!kyuseiOf(r) && (has(r, 'report') || has(r, 'saju')), compat: has(r, 'couple'), sum: integOpen(r) };
+    const on = { detail: has(r, 'report'), saju: !child && has(r, 'saju'), star: KY() && !!kyuseiOf(r) && starOpen(r), compat: has(r, 'couple'), sum: integOpen(r) };
     for (const k of ['detail', 'saju', 'star', 'compat', 'sum']) if (on[k]) { const M = menuOf(r, k); list.push({ k, ...M }); }
     return list;
   }
@@ -2158,6 +2160,8 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     const hon = ky ? (ky.sure ? ky.hon : ky.ambiguous && ky.ambiguous.before.hon === ky.ambiguous.after.hon ? ky.ambiguous.before.hon : null) : null;
     return E.integrate({ fp: b.id, stem: stem == null ? null : stem, hon, get: ky && ky.sure ? ky.get : null }, I);
   }
+  /* v13.3: 구성기학(나의 별) 상세 풀이와 달마다 흐름은 전체 결제(3,900원)에서만 열려요 */
+  const starOpen = r => has(r, 'bundle') || (!isChild(r) && has(r, 'report') && has(r, 'saju') && has(r, 'couple'));
   const integOpen = r => has(r, 'bundle') || (!isChild(r) && has(r, 'report') && has(r, 'saju') && has(r, 'couple'));
   /* 무료 흐름의 '오!' 장면: 세 결과가 똑같이 말한 성향 */
   function togetherSlide(r, b) {
@@ -2340,8 +2344,8 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
         <form class="ky-time" id="btime-form" novalidate><label><span>태어난 시간을 알면 넣어 주세요</span><input name="btime" type="time" required></label><button type="button" class="btn secondary" data-action="save-btime">이 시간으로 확인하기</button></form>
         <ul class="ky-basis">${lunarLine}<li>절기 시각은 천문 계산값을 한국 표준시로 바꿔 비교해요.</li></ul>${foot}</section>`;
     }
-    const H = K.star[k.hon], G = K.star[k.get], rel = F.relation(F.STARS[k.hon].el, F.STARS[k.get].el), open = has(r, 'report');
-    const kk = isGuest(r) && C.products.guest && !open ? 'guest' : 'report', D = H[side];
+    const H = K.star[k.hon], G = K.star[k.get], rel = F.relation(F.STARS[k.hon].el, F.STARS[k.get].el), open = starOpen(r);
+    const kk = 'bundle', D = H[side];
     /* v12.44: 칸마다 보는 별을 나눠요 — 어른: 바탕·관계·연애·강점·보완은 본명성, 일·결정·지칠 때는 월명성(행동)
        아이: 어릴 때는 월명성 성격이 먼저 드러난다고 보는 구성기학 해석에 따라 월명성 중심, 본명성은 '자라면서 드러날 바탕' */
     const GD = G[side];
@@ -2362,9 +2366,9 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       ${gridHtml}
       <p class="nc-h">${esc(starName(k.hon))} × ${esc(starName(k.get))}${child ? ' 아이' : ''}의 기본 성향 <small class="ky-free">무료</small></p>
       <ul class="ky-rows">${rows.map(([t, v]) => `<li><small>${t}</small><p>${esc(v)}</p></li>`).join('')}</ul>
-      ${open ? '' : `<p class="ky-more">${icon('lock')}두 별 상세 풀이 ${lock.length}가지는 지문 풀이 결제(${won(priceOf('report'))}) 또는 전체 결제(${won(priceOf('bundle'))}) 후 볼 수 있어요</p>`}
+      ${open ? '' : `<p class="ky-more">${icon('lock')}두 별 상세 풀이 ${lock.length}가지는 전체 결제(${won(priceOf('bundle'))}) 후 볼 수 있어요</p>`}
       <div class="nc-lock ${open ? '' : 'locked'}">${lock.map(([t, v]) => `<small>${icon(open ? 'check' : 'lock')}${t}</small><p class="${open ? '' : 'blurred-block'}" ${open ? '' : 'aria-hidden="true"'}>${esc(v)}</p>`).join('')}</div>
-      ${open || inStory ? '' : payReady(r) ? `<button type="button" class="btn secondary rd-btn" data-action="pay" data-value="${kk}">${icon('lock')}${payLabel(r, '평생 지문 풀이와 함께 열기', kk)}</button>` : ''}
+      ${open || inStory ? '' : payReady(r) ? `<button type="button" class="btn secondary rd-btn" data-action="pay" data-value="${kk}">${icon('lock')}전체 결제로 나의 별 모두 열기 · ${won(priceOf('bundle'))}</button>` : ''}
       ${pair}
       <button type="button" class="btn secondary nc-save" data-action="save-star">${icon('download')}내 별 카드 저장</button>
       ${child ? '' : `<button type="button" class="btn ghost nc-share" data-action="invite-num" data-value="${k.hon}">${icon('link')}친구한테 "너는 무슨 별이야?" 물어보기</button>`}
@@ -2506,7 +2510,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     if (isChild(r) || !r.birth) return null;
     const st = sajuOf(r), S = C.saju, km = kyMood(r); if (!st || !S || !km) return null;
     const YI = yearInfo(), fl = (S.flowByRel && S.flowByRel[relOfEl(st.el, YI.el)]) || S.flow[st.el] || {};
-    return { st, fl, km, open: has(r, 'saju') };
+    return { st, fl, km, open: starOpen(r) };
   }
   /* 한 장에 들어가는 짧은 2027 미리보기 (스토리용) */
   function flowMini(r) {
@@ -2541,7 +2545,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
         <div><p>무료로 본 것</p><ul>${T.free.map(x => `<li>${icon('check')}${esc(fill(x))}</li>`).join('')}</ul></div>
         <div class="paid"><p>결제하면 열리는 것</p><ul>${T.paid.map(x => `<li>${icon('lock')}${esc(fill(x))}</li>`).join('')}</ul></div>
       </div>
-      ${inStory ? `<p class="st-later">${icon('lock')}가려진 달과 그달에 할 일은 조금 뒤 '가려 둔 이야기' 장에서 한 번에 열 수 있어요</p>` : C.products && C.products.saju && payReady(r) ? `<button type="button" class="btn primary fs-pay" data-action="pay" data-value="saju">${icon('lock')}${km.year}년 흐름 전부 열기 · ${won(priceOf('saju'))}</button>` : ''}`}
+      ${inStory ? `<p class="st-later">${icon('lock')}가려진 달과 그달에 할 일은 조금 뒤 '가려 둔 이야기' 장에서 한 번에 열 수 있어요</p>` : C.products && C.products.bundle && payReady(r) ? `<button type="button" class="btn primary fs-pay" data-action="pay-only" data-value="bundle">${icon('lock')}${km.year}년 흐름 전부 열기 · 전체 결제 ${won(priceOf('bundle'))}</button>` : ''}`}
       ${inStory ? '' : `<button type="button" class="btn secondary fs-save" data-action="save-flow">${icon('download')}2027 나의 흐름 카드 저장·공유</button>`}
       <p class="fs-basis">${esc(km.M.basis)}</p>
     </div>`;
@@ -2640,7 +2644,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   }
   const icOf = v => (v && ICONS[v] ? icon(v) : esc(v || ''));
   const menuOf = (r, k) => { const M = (C.resultMenu || {})[k] || {}, child = isChild(r); return { icon: icOf(M.icon), iconText: '', name: (child && M.childName) || M.name || MENU_SHORT[k] || k, desc: (child && M.childDesc) || M.desc || '' }; };
-  const menuLock = (r, k) => (k === 'detail' && !has(r, 'report')) ? 'lock' : (k === 'saju' && !has(r, 'saju')) || (k === 'star' && !has(r, 'saju')) ? 'part' : '';
+  const menuLock = (r, k) => (k === 'detail' && !has(r, 'report')) ? 'lock' : (k === 'saju' && !has(r, 'saju')) || (k === 'star' && !starOpen(r)) ? 'part' : '';
   const isNew = (r, k) => openedMenus(r).some(x => x.k === k) && !(r.seenTabs || []).includes(k);
   const curTab = (r, paid) => { const T = resultTabs(r, paid).map(x => x[0]); return T.includes(UI.tab) ? UI.tab : 'sum'; };
   /* v12.54: 상위 메뉴 4개(나의 지문 분석 · 사주와 구성기학 · 관계와 궁합 · 종합 분석) + 하위 메뉴 */
@@ -2675,7 +2679,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   function journeyCard(r, b) {
     const J = C.paidNext && C.paidNext.journey; if (!J || !b) return '';
     const child = isChild(r), Pr = C.products || {}, rp = has(r, 'report'), idxDone = rp && firstMissing(r) == null;
-    const birthDone = child ? !!r.birth && !!kyuseiOf(r) : !!r.birth && has(r, 'saju');
+    const birthDone = child ? !!r.birth && !!kyuseiOf(r) : !!r.birth && has(r, 'saju') && starOpen(r);
     const k = isGuest(r) && Pr.guest && !rp ? 'guest' : 'report';
     const st = J.steps.map(x => {
       if (x.id === 'thumb') return { ...x, done: true };
@@ -2684,7 +2688,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
         const y = (C.saju && C.saju.year) || '';
         const name = child ? '생년월일로 본 아이의 별' : x.name, get = child ? '태어난 해·달의 별로 본 아이의 모습' : x.get;
         const form = `<form class="birth-form jc-form" id="birth-form" novalidate>${birthField('생년월일', false, '')}${birthExtra()}<p class="form-error" role="alert" hidden></p><button type="button" class="btn primary small" data-action="save-birth">생년월일 넣고 무료로 보기</button></form>`;
-        return { ...x, name, get, done: birthDone, act: !r.birth ? form : child ? '' : Pr.saju ? `<button type="button" class="btn primary small" data-action="pay" data-value="saju">${icon('lock')}${y}년 흐름 열기 · ${won(priceOf('saju'))}</button>` : '' };
+        return { ...x, name, get, done: birthDone, act: !r.birth ? form : child ? '' : Pr.bundle && !has(r, 'bundle') && !['report', 'saju', 'couple'].some(x => r.items && r.items.includes(x)) ? `<button type="button" class="btn primary small" data-action="pay-only" data-value="bundle">${icon('lock')}사주·구성기학 ${y}년 흐름 열기 · 전체 결제 ${won(priceOf('bundle'))}</button>` : Pr.saju && !has(r, 'saju') ? `<button type="button" class="btn primary small" data-action="pay" data-value="saju">${icon('lock')}${y}년 사주 흐름 열기 · ${won(priceOf('saju'))}</button>` : '' };
       }
       if (x.id === 'mix') return { ...x, done: idxDone && birthDone, act: '' };
       return { ...x, done: false, act: `<button type="button" class="btn secondary small" data-action="apply">전문가 대면 지문검사 신청</button>` };
@@ -2919,7 +2923,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     if (isGuest(r) && Pr.guest && !has(r, 'report') && !has(r, 'couple') && ['report', 'couple', 'any'].includes(item)) item = 'guest';
     if (item !== 'any' && has(r, item)) { toast('이미 열려 있어요'); return; }
     const owned = ['report', 'saju', 'couple'].some(k => has(r, k));
-    const opts = (only ? [item] : item === 'any' ? ['bundle', 'report', 'saju'] : item === 'guest' ? ['guest', 'saju', 'bundle'] : ['bundle', item]).filter((k, i, arr) => Pr[k] && arr.indexOf(k) === i && !has(r, k) && !(k === 'bundle' && owned));
+    const opts = (only ? [item] : item === 'any' ? ['bundle', 'report', 'saju'] : item === 'guest' ? ['guest', 'saju', 'bundle'] : ['bundle', item]).filter((k, i, arr) => Pr[k] && arr.indexOf(k) === i && !has(r, k) && !(k === 'bundle' && starOpen(r) && integOpen(r)));
     if (!opts.length) { toast('이미 다 열려 있어요'); return; }
     const sp = C.price || {}, url = C.payment && C.payment.checkoutUrl, test = !linkReady(url) && C.showPlaceholders;
     if (!linkReady(url) && !C.showPlaceholders) { toast('결제 준비 중이에요. 조금만 기다려 주세요.'); return; }
