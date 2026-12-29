@@ -3,7 +3,7 @@
   color-scheme:light;
   --bg:#f7f4ee;--panel:#ffffff;--panel-2:#efebe3;--line:#ddd7cb;--text:#15213b;--muted:#4a5470;--dim:#757c92;--navy:#15213b;--navy-2:#22325a;--ink-y:#8a6200;--ink-b:#3c4f9e;
   --lime:#f6c343;--purple:#3c4f9e;--pink:#b4466a;--warn:#9a6200;--danger:#c2413b;
-  --paper:#ffffff;--serif:'Noto Serif KR','Nanum Myeongjo',serif;
+  --paper:#ffffff;
   --font:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic','Segoe UI',sans-serif;
   --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
   --dock-h:0px;
@@ -1805,7 +1805,8 @@ body.sheet-open{overflow:hidden}
  *       첫 화면 · 결과 표지 · 공유 카드에 힘을 몰고, 나머지는 차분하게. 상자를 줄이고 선과 여백으로 나눔.
  * ===================================================================== */
 body,.app{background:var(--bg)}
-h1,.hero-title,.nh-name,.st-big,.flow-slide h2,.ps-big,.fd-big,.paid-gate h1,.sample-nick,.story-card h2,.detail-locked h2{font-family:var(--serif);letter-spacing:-.01em}
+/* 제목도 본문과 같은 고딕(Pretendard) — 20~40대 대상, 명조체 쓰지 않음. 굵기와 크기로 강조 */
+h1,.hero-title,.nh-name,.st-big,.flow-slide h2,.ps-big,.fd-big,.paid-gate h1,.sample-nick,.story-card h2,.detail-locked h2{font-family:var(--font);letter-spacing:-.03em}
 h1{color:var(--navy);font-weight:900}
 .accent{color:var(--navy);background:linear-gradient(transparent 62%,rgba(246,195,67,.55) 0);padding:0 2px}
 .eyebrow{color:var(--ink-b);letter-spacing:.02em}
@@ -1912,3 +1913,4 @@ h1{color:var(--navy);font-weight:900}
 .radar-svg .rd-ring{stroke:#ddd7cb}.radar-svg .rd-spoke{stroke:#e6e1d6}.radar-svg .rd-label{fill:#15213b}.radar-svg .rd-val{fill:#8a6200}
 .rd-key .kk-m{border-top:4px solid #15213b}.rd-key .kk-o{border-top:3px dashed #3c4f9e}.rd-key .kk-i{border-top:3px solid #1e9e8c}
 .rd-bar{background:#ebe6dc}.rd-bar i{background:linear-gradient(90deg,#3c4f9e,#f6c343)}
+.rd-same{display:flex;gap:6px;align-items:flex-start;margin:4px 0 8px;font-size:13px;line-height:1.5;color:var(--muted)}.rd-same .icon{width:16px;height:16px;margin-top:2px;color:var(--ink-b)}
