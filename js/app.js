@@ -473,25 +473,33 @@
       <h1>${child ? '아이 지문 패턴으로 보는<br><span class="accent">타고난 기질</span>과<br><span class="accent">잘 맞는 대화법</span>' : '지문 패턴으로 보는<br><span class="accent">나의 선천적 성향</span>'}</h1>
       <p class="lead">${child ? '핑거인사이트랩 지문 유형 분류 체계로 아이의 <b>타고난 기질과 강점, 살펴 줄 점</b>을 해석해요. 아이를 판단하는 게 아니라, 이해하고 대화를 시작하는 참고 자료예요.' : '핑거인사이트랩 지문 유형 분류 체계로 <b>타고난 성향과 강점, 주의할 점</b>을 해석해요.<br>사주로 보는 <b>2027년 흐름</b>과 궁합까지 함께 볼 수 있어요.'}</p>
       <ol class="how3">
-        <li><b>1</b><span><strong>엄지 2개 고르기</strong><small>그림 보고 30초</small></span></li>
-        <li><b>2</b><span><strong>${child ? '아이 별명·타고난 힘' : '별명·타고난 지수'}</strong><small>바로 무료로</small></span></li>
-        <li><b>3</b><span><strong>${child ? '엄마·아빠와 궁합' : '사주·궁합 더하기'}</strong><small>원할 때만 선택</small></span></li>
+        <li><b>1</b><span><strong>${child ? '아이 엄지 지문 확인' : '내 엄지 지문 확인'}</strong><small>손끝 무늬를 직접 보고 같은 모양 고르기</small></span></li>
+        <li><b>2</b><span><strong>생년월일 넣기</strong><small>사주·구성기학을 함께 계산</small></span></li>
+        <li><b>3</b><span><strong>무료 결과 보기</strong><small>지문 + 사주·별 미리보기</small></span></li>
       </ol>
       ${samplePreview(child)}
+      ${rolesBox(child, false)}
       ${methodBox(child, false)}
       <section class="value-box">
         <h2>${child ? '우리 아이에 대해 이런 걸 알 수 있어요' : '이런 걸 알 수 있어요'}</h2>
         <ul class="value-list">${VALUE_ITEMS[homeWho].map(([ic, title, sub, free]) => `<li>${icon(ic)}<span><strong>${title}</strong><small>${sub}</small></span>${free ? `<em class="free-tag">${free}</em>` : ''}</li>`).join('')}</ul>
       </section>
       ${active ? resumeCard(active, false) : latestDone ? resumeCard(latestDone, true) : ''}
-      <p class="mini-points">엄지 2개는 무료 · 사진 촬영 없음 · 30초</p>
+      <p class="mini-points">엄지 2개 + 생년월일은 무료 · 사진 촬영 없음 · 1분</p>
       ${DB.records.length ? '<div class="home-links"><button type="button" class="text-link" data-action="records">저장된 기록</button></div>' : ''}
     </div>
     ${dock({ primary: [DB.invite ? (DB.invite.m === 'friend' ? '내 별명 확인하고 비교하기' : '내 엄지 고르고 궁합 보기') : child ? '우리 아이 엄지 무료로 보기' : '내 지문 성향 분석 무료로 보기', 'start-intro'] })}`;
   }
+  /* v12.49: 세 가지 분석의 역할 — 지문이 중심, 사주·구성기학은 생년월일로 보는 보조 관점 */
+  function rolesBox(child, compact) {
+    const A = C.analysisRoles; if (!A) return '';
+    const body = `<ul class="role-list">${A.items.map(x => `<li class="rl-${x.id}"><span class="rl-ic" aria-hidden="true">${x.icon}</span><div><p class="rl-h"><strong>${esc(x.name)}</strong><em>${esc(x.tag)}</em></p><small class="rl-b">${esc(x.basis)}</small><p>${esc(child ? x.child : x.adult)}</p></div></li>`).join('')}</ul>
+      <p class="rl-note">${esc(A.note)}</p>`;
+    return compact ? `<details class="card roles-box compact"><summary>지문·사주·구성기학은 각각 무엇을 보나요?</summary>${body}</details>` : `<section class="roles-box"><h2>${esc(A.title)}</h2>${body}</section>`;
+  }
   /* v12.47: 분석 과정 안내 — 전문적인 분석 체계라는 점과, 과학적으로 확립된 사실이 아닌 분석 모델의 해석이라는 점을 함께 밝혀요 */
   function methodBox(child, compact) {
-    const steps = [['지문 패턴 확인', '손가락 끝 무늬를 기준 그림과 비교해요'], ['유형 분류', '핑거인사이트랩 7가지 지문 유형으로 분류해요'], ['손가락 위치별 비중', '왼손 엄지 60 · 오른손 엄지 40 · 검지 각 30'], ['유형별 특성 해석', '강점 · 주의할 점 · 행동 성향을 함께 정리해요']];
+    const steps = [['지문 패턴 확인', '손가락 끝 무늬를 기준 그림과 비교해요'], ['유형 분류', `핑거인사이트랩 ${(C.activeTypes || []).length || 8}가지 지문 유형으로 분류해요`], ['손가락 위치별 비중', '왼손 엄지 60 · 오른손 엄지 40 · 검지 각 30'], ['유형별 특성 해석', '강점 · 주의할 점 · 행동 성향을 함께 정리해요']];
     const body = `<ol class="mt-steps">${steps.map(([t, d], i) => `<li><b>${i + 1}</b><span><strong>${t}</strong><small>${d}</small></span></li>`).join('')}</ol>
       <p class="mt-note">지문 유형과 성향의 관계는 과학적으로 확립된 사실이 아니라, 핑거인사이트랩 분석 모델에 따른 해석이에요. ${child ? '아이를 이해하는' : '나를 이해하는'} 참고 자료로 활용해 주세요.</p>`;
     return compact ? `<details class="card method-box compact"><summary>이 분석은 어떻게 나오나요?</summary>${body}</details>` : `<section class="method-box"><h2>분석은 이렇게 진행돼요</h2>${body}</section>`;
@@ -596,6 +604,18 @@
     </article>`;
   }
 
+  /* v12.49: 결제 후 검지 단계 — 왜 검지를 더 봐야 하는지, 끝나면 무엇이 열리는지 */
+  function paidStepBox(r, f) {
+    const N = C.paidNext && C.paidNext.index, first = f.key === 'L2';
+    if (!N) return `<div class="paid-step"><p class="pst-t">🎉 결제 완료 · 마지막 단계예요</p></div>`;
+    return `<div class="paid-step${first ? '' : ' mini'}">
+      <p class="pst-t">${first ? `🎉 ${esc(N.title)}` : '좋아요! 이제 오른손 검지 1개만 남았어요'}</p>
+      <ol class="pst-steps">${N.steps.map((x, i) => `<li class="${i === 0 ? 'done' : i === 1 ? 'cur' : ''}"><b>${i === 0 ? icon('check') : i + 1}</b><span>${esc(x)}</span></li>`).join('')}</ol>
+      ${first ? `<p class="pst-why">${esc(N.why)}</p>
+      <p class="pst-gh">검지까지 고르면 바로 열려요</p>
+      <ul class="pst-get">${N.get.map(x => `<li>${icon('check')}<span>${esc(x)}</span></li>`).join('')}</ul>` : ''}
+    </div>`;
+  }
   function finger() {
     const r = rec(), f = FINGERS[UI.step], v = r.fingers[f.key], t = type(v);
     const g = UI.stage === 'type' ? group(UI.group) : null;
@@ -604,7 +624,7 @@
     const prevType = prev ? type(r.fingers[prev.key]) : null;
     const thumbSide = f.hand === 'L' ? '왼쪽' : '오른쪽', otherSide = f.hand === 'L' ? '오른쪽' : '왼쪽';
     const paidIdx = flow && (f.key === 'L2' || f.key === 'R2') && has(r, 'report');
-    const groups = `${paidIdx ? `<div class="paid-step"><p class="pst-t">🎉 결제 완료 · 마지막 단계예요</p><p>${f.key === 'L2' ? '검지 2개' : '검지 1개'}만 더 고르면 ${isChild(r) ? '우리 아이' : ''} 평생 풀이가 바로 열려요. 엄지 고를 때랑 똑같아요.</p></div>` : ''}<div class="pick-head"><h2>어떤 모양에 가까워요?</h2><button type="button" class="text-link" data-action="help">고르는 법</button></div>
+    const groups = `${paidIdx ? paidStepBox(r, f) : ''}<div class="pick-head"><h2>내 ${f.digit} 무늬는 어떤 모양에 가까워요?</h2><button type="button" class="text-link" data-action="help">고르는 법</button></div>${flow && pos === 0 && !paidIdx ? `<p class="self-check-note">${icon('hand')}<span>그림 중 마음에 드는 걸 고르는 게 아니에요. <b>지금 내 손끝 지문을 직접 보고</b> 같은 모양을 골라야 결과가 정확해요.</span></p>` : ''}
       ${C.cameraTip ? `<div class="cam-tip ${pos > 0 ? 'mini' : ''}"><p><span aria-hidden="true">📸</span><b>${esc(C.cameraTip.title)}</b></p>${pos > 0 ? '' : `<ul>${C.cameraTip.lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="cam-safe">${icon('check')}사진은 어디에도 올리지 않아요. 내 폰 카메라로 보기만 하세요.</p>`}</div>` : ''}
       <div class="easy-groups">${C.patternGroups.filter(gr => gr.id !== 'other' && typesOf(gr.id).length).map(gr => `<button type="button" class="easy-group ${t && t.group === gr.id ? 'has-choice' : ''}" data-action="pick-group" data-value="${gr.id}" style="--g:${gr.color}">
         <span class="group-cover">${groupCover(gr)}</span>
@@ -615,7 +635,7 @@
     const sheet = g ? `<div class="pick-backdrop" data-action="regroup" aria-hidden="true"></div>
       <section class="pick-sheet" role="dialog" aria-modal="true" aria-label="${esc(g.easyName || g.name)} 상세 모양 고르기" style="--g:${g.color}">
         <div class="pick-grip" aria-hidden="true"></div>
-        <div class="pick-head"><div><small>${HANDS[f.hand]} ${f.digit} · ${esc(g.easyName || g.name)}</small><h2>제일 닮은 걸 눌러 주세요</h2></div>
+        <div class="pick-head"><div><small>${HANDS[f.hand]} ${f.digit} · ${esc(g.easyName || g.name)}</small><h2>내 ${f.digit} 무늬와 제일 닮은 걸 눌러 주세요</h2></div>
           <button type="button" class="icon-button" data-action="regroup" aria-label="큰 모양 다시 고르기">${icon('close')}</button></div>
         <p class="easy-hint">${flow ? '두 개가 비슷해 보이면 가장 가까운 걸 골라 주세요. 결과에서 언제든 다시 고를 수 있어요. ' : ''}${esc(g.easyHint || g.hint)}${g.id === 'loop' ? ` 지금은 <b>${HANDS[f.hand]}</b>이라 엄지는 ${thumbSide}, 약지는 ${otherSide}이에요.` : ''}</p>
         <div class="type-list easy-list">${typesOf(g.id).map(x => typeOption(x, v)).join('')}</div>
@@ -635,7 +655,7 @@
         <div>
           ${role ? `<span class="role-chip">${role}</span>` : ''}
           <h1>${HANDS[f.hand]} <span class="accent">${f.digit}</span></h1>
-          <p>손바닥을 위로 하고 ${f.digit} 끝을 봐 주세요</p>
+          <p><b>본인의 ${HANDS[f.hand]} ${f.digit} 지문을 확인해 주세요.</b> 손바닥을 위로 하고 ${f.digit} 끝을 보면 돼요.</p>
         </div>
       </div>
       ${groups}
@@ -714,10 +734,9 @@
       <div class="notice-box"><p>이 기록은 직접 보고 고른 모양을 모은 것이에요. 사진 자동 판독이 아니고, 이 화면에서는 점수를 계산하지 않아요. 확신하기 어려운 손가락은 전문가에게 확인해 보세요.</p></div>
       <div class="more-actions">
         ${others.length ? `<button type="button" class="link-row" data-action="compare-pick">${icon('people')}<span><strong>다른 기록과 나란히 보기</strong><small>같은 모양을 고른 손가락을 비교해요</small></span>${icon('chevron')}</button>` : ''}
-        <button type="button" class="link-row highlight" data-action="apply">${icon('chat')}<span><strong>전문가 대면 상담 신청</strong><small>열 손가락 전체를 보고 자세히 풀어드려요</small></span>${icon('chevron')}</button>
+        <button type="button" class="link-row highlight" data-action="apply">${icon('chat')}<span><strong>전문가 대면 지문검사 신청</strong><small>검사 방식 · 상담 안내 · 신청까지 한 번에</small></span>${icon('chevron')}</button>
         <button type="button" class="link-row" data-action="new-check">${icon('hand')}<span><strong>새로 체크하기</strong><small>새 기록을 시작해요 · 지금 기록은 저장된 기록에 남아요</small></span>${icon('chevron')}</button>
         <button type="button" class="link-row" data-action="records">${icon('list')}<span><strong>저장된 기록</strong><small>이 기기에 보관한 기록 보기·삭제</small></span>${icon('chevron')}</button>
-        ${linkReady(C.links && C.links.offlineApply) ? `<a class="link-row" href="${esc(C.links.offlineApply)}" target="_blank" rel="noopener">${icon('hand')}<span><strong>대면 지문검사 안내</strong><small>외부 페이지로 이동해요</small></span>${icon('chevron')}</a>` : ''}
       </div>
     </div>
     ${dock({ primary: [`${icon('download')}이미지로 저장`, 'save-image'], secondary: shareSupported ? [`${icon('share')}공유`, 'share'] : null })}`;
@@ -865,7 +884,7 @@
     return `${head}
     <div class="page report">
       <p class="eyebrow">${isFlow(r) ? `${nim(r)} · ${fmtDate(r.updatedAt)} · 엄지·검지 전체 풀이` : `${esc(subjectName(r))} · ${fmtDate(r.updatedAt)} · 간단 결과지`}</p>
-      ${isFlow(r) ? `${tabsNav(r, true)}${curTab(r, true) === 'detail' ? '' : `<div class="tab-panel">${tabPanel(r, core, rs.slots[1].t, curTab(r, true), career)}</div>`}` : `<h1>핵심 성향은<br><span class="accent">${esc(core.name)}</span>이에요</h1>
+      ${isFlow(r) ? `${tabsNav(r, true)}${curTab(r, true) === 'detail' ? '' : `<div class="tab-panel">${tabPanel(r, core, rs.slots[1].t, curTab(r, true), career)}</div>${otherMenus(r, true)}`}` : `<h1>핵심 성향은<br><span class="accent">${esc(core.name)}</span>이에요</h1>
       ${core.tagline ? `<p class="tagline">${esc(core.tagline)}</p>` : ''}`}
 ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
         <button type="button" class="top-img hero-img" data-action="zoom-type" data-value="${esc(core.id)}" data-readonly="1" aria-label="${esc(core.name)} 비교 이미지 크게 보기"><img src="${esc(core.image)}" alt="" width="480" height="560"></button>
@@ -923,17 +942,17 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
         <p class="card-note">직업 예시는 성향과 어울릴 수 있는 방향을 넓게 보여 주는 참고예요. 능력이나 적성을 판정한 결과가 아니에요.</p>
       </section>
 
+      ${isFlow(r) ? otherMenus(r, true) : ''}
       ${offlineCard(r, 'end')}
       <div class="notice-box"><p><b>이 결과지를 읽을 때</b><br>
         · 열 손가락 중 양손 엄지·검지 4개만 쓰는 간단 결과지예요. 나머지 손가락은 반영하지 않아요.<br>
         · 사진 판독 없이 직접 보고 고른 모양이 기준이라, 고른 모양이 바뀌면 결과도 달라져요.<br>
         · 성향을 이해하는 참고용이에요. 검증된 심리·적성 진단이 아니므로 진로나 중요한 결정을 이것만으로 정하지 마세요.</p></div>
       <div class="more-actions">
-        <button type="button" class="link-row highlight" data-action="apply">${icon('chat')}<span><strong>전문가 대면 지문검사 신청</strong><small>${has(r, 'coupon') && C.price && C.price.offlineSpecial ? `쿠폰 적용 ${Number(C.price.offlineSpecial).toLocaleString('ko-KR')}원 · ` : ''}열 손가락 전체를 전문가가 직접 봐요</small></span>${icon('chevron')}</button>
+        <button type="button" class="link-row highlight" data-action="apply">${icon('chat')}<span><strong>전문가 대면 지문검사 신청</strong><small>${has(r, 'coupon') && C.price && C.price.offlineSpecial ? `쿠폰 적용 ${Number(C.price.offlineSpecial).toLocaleString('ko-KR')}원 · ` : ''}검사 방식 · 상담 안내 · 신청까지 한 번에</small></span>${icon('chevron')}</button>
         ${isChild(r) ? '' : `<button type="button" class="link-row" data-action="invite" data-value="friend">${icon('link')}<span><strong>친구에게 보내고 비교하기</strong><small>친구가 엄지를 고르면 나란히 볼 수 있어요</small></span>${icon('chevron')}</button>`}
         ${r.plan !== 'full' && !isFlow(r) ? `<button type="button" class="link-row" data-action="go-full">${icon('list')}<span><strong>열 손가락 전체 기록하기</strong><small>나머지 손가락도 골라 전체 기록을 만들어요</small></span>${icon('chevron')}</button>` : ''}
         ${r.plan === 'full' ? `<button type="button" class="link-row" data-action="review">${icon('hand')}<span><strong>손가락 다시 고르기</strong><small>모양을 고치면 결과지도 바로 다시 계산돼요</small></span>${icon('chevron')}</button>` : ''}
-        ${linkReady(C.links && C.links.offlineApply) ? `<a class="link-row" href="${esc(C.links.offlineApply)}" target="_blank" rel="noopener">${icon('people')}<span><strong>대면 지문검사 안내</strong><small>열 손가락 전체를 보는 정식 검사 · 외부 페이지</small></span>${icon('chevron')}</a>` : ''}
       </div>
       <p class="source">계산 기준: 핑거인사이트랩 간단 결과지(감성·이성 비중 · 성향 비중 · 진로 방향). 계산은 이 휴대폰 안에서 해요. · 알고리즘 ${esc((r.snap && r.snap.v) || C.algoVersion || '')}</p>
       </div>
@@ -955,27 +974,29 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   function intro() {
     return `${topbar({ title: '시작하기' })}
     <div class="page">
-      <p class="eyebrow">무료 엄지 풀이</p>
-      <h1>누구의 엄지를<br>풀어볼까요?</h1>
+      <p class="eyebrow">무료 분석 시작</p>
+      <h1>누구를<br>분석해 볼까요?</h1>
       <form class="lead-form" id="intro-form" novalidate>
         <fieldset class="field"><legend>대상</legend><div class="seg">${[['self', '나'], ['child', '우리 아이']].map(([v, l], i) => `<label><input type="radio" name="who" value="${v}" ${v === homeWho ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>
         <label class="field"><span>${homeWho === 'child' ? '아이 별명' : '별명'} <small>(이름 대신 별명도 괜찮아요)</small></span><input name="name" type="text" autocomplete="nickname" maxlength="10" required placeholder="${homeWho === 'child' ? '예) 콩이' : '예) 가람'}"></label>
-        <label class="field"><span>생년월일 <small class="opt-tag">선택</small></span><input name="birth" type="text" inputmode="numeric" autocomplete="bday" maxlength="8" placeholder="예) 19950315 (8자리)"><small class="field-help">넣으면 사주와 '나의 별(구성)'까지 같이 볼 수 있어요. 비워 두고 나중에 넣어도 돼요.</small></label>
+        <label class="field birth-main"><span>생년월일 <small class="opt-tag">사주·구성기학용</small></span><input name="birth" type="text" inputmode="numeric" autocomplete="bday" maxlength="8" placeholder="예) 19950315 (8자리)"><small class="field-help">지문으로는 타고난 성향을, 생년월일로는 사주와 '나의 별(구성기학)'을 봐요. 무료 결과에서 세 가지가 어떻게 연결되는지 함께 보여 드려요.</small></label>
         ${birthExtra()}
         <label class="check"><input name="agree" type="checkbox" required><span>풀이를 위한 별명·생년월일(입력한 경우) 수집·이용 동의 <b class="req">(필수)</b> <button type="button" class="text-link inline" data-action="show-consent" data-value="agree">보기</button></span></label>
         <p class="form-error" role="alert" hidden></p>
       </form>
+      <button type="button" class="text-link no-birth" data-action="intro-nobirth">생년월일 없이 지문만 볼게요</button>
       ${homeWho === 'child' ? '<div class="notice-box kid-note"><p><b>보호자가 함께 진행해 주세요.</b> 아이를 판단하는 결과가 아니라, 아이를 이해하고 대화를 시작하는 참고 자료예요. 아이 사진이나 연락처는 받지 않아요.</p></div>' : ''}
       <p class="fine-print">${icon('check')}지문 사진은 올리지 않아요. 그림을 보고 고르기만 해요.<br>${icon('check')}전화번호는 받지 않아요. 결과는 이 휴대폰에 저장돼요.${leadReady() ? '<br>' + icon('check') + '적어 주신 별명·생년월일과 고른 모양은 풀이와 상담 안내를 위해 핑거인사이트랩에 전달돼요.' : ''}</p>
     </div>
     ${dock({ primary: ['지문 고르러 가기', 'intro-next'] })}`;
   }
-  function introNext() {
+  function introNext(noBirth = false) {
     const form = document.getElementById('intro-form'); if (!form) return;
     const fd = new FormData(form), err = form.querySelector('.form-error');
     const name = String(fd.get('name') || '').trim(), { birth, cal, btime, gender, place } = readBirth(fd);
     const fail = (msg, sel) => { err.textContent = msg; err.hidden = false; form.querySelector(sel)?.focus(); };
     if (!name) return fail('별명을 적어 주세요.', '[name="name"]');
+    if (!birth && !noBirth) return fail('생년월일 8자리를 넣어 주세요. 지문만 보려면 아래 \'생년월일 없이 지문만 볼게요\'를 눌러 주세요.', '[name="birth"]');
     { const bad = checkBirth(birth, cal, btime); if (bad) return fail(bad, '[name="birth"]'); }
     if (!fd.get('agree')) return fail('동의에 체크해 주세요.', '[name="agree"]');
     const r = newRecord(fd.get('who') === 'child' ? 'child' : 'self', {}, false, 'two', { name, birth: birth || '', cal: birth ? cal : 's', btime: birth ? btime : '', gender: birth ? gender : '', place: birth && btime ? place : '' });
@@ -1513,9 +1534,12 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     return `<div class="sj-luck ky-luck">
       <p class="sl-t">🌟 ${S.year}년 나의 별 흐름 <small>그해 판 가운데 별 ${Yf.center} ${esc(starName(Yf.center))}</small></p>
       <p class="sl-y">${esc(starName(hon))}은 올해 <b>${esc(P.name)} 자리 · ${esc(P.theme)}</b><br>${esc(P.year)}</p>
+      ${(() => { const km = kyMood(r); if (!km) return ''; const L = km.M.label, chip = list => list.length ? list.map(x => open || x.i < 2 ? `<span class="m-chip">${esc(x.m)}</span>` : '<span class="m-chip lock" aria-hidden="true">●월</span>').join('') : '<em class="fs-none">없어요</em>';
+        return `<div class="ky-mood"><p class="km-h">${km.year}년 한눈에 보기</p><ul><li><span>📈 ${esc(L.up)} <b>${km.up.length}번</b></span><div class="m-chips">${chip(km.up)}</div></li><li><span>⚠️ ${esc(L.care)} <b>${km.care.length}번</b></span><div class="m-chips">${chip(km.care)}</div></li></ul>
+        ${open ? '' : `<p class="km-q">언제 밀고 언제 쉬어야 할까요? 가려진 달과 그달에 할 일은 사주 상세분석에서 열려요.</p>`}<p class="fs-basis">${esc(km.M.basis)}</p></div>`; })()}
       <p class="sl-t">달마다 내 별의 자리 <small>절기가 바뀌는 날부터</small></p>
       <ul class="ml-list">${rows}</ul>
-      ${open ? '' : `<p class="ky-more">${icon('lock')}4월 이후 달별 자리는 사주 풀이(${won(priceOf('saju'))})와 전부 다에 들어 있어요</p>`}
+      ${open ? '' : `<p class="ky-more">${icon('lock')}나머지 달별 자리와 대처 방법은 사주 상세분석(${won(priceOf('saju'))})과 전부 다에 들어 있어요</p>${C.products && C.products.saju && payReady(r) ? `<button type="button" class="btn primary ky-pay" data-action="pay" data-value="saju">${icon('lock')}${S.year}년 내 별 흐름 전부 열기 · ${won(priceOf('saju'))}</button>` : ''}`}
     </div>`;
   }
   /* 여덟 글자 + 오행 분포 (무료) · 기운별 생활 조언 (사주 결제) */
@@ -2250,6 +2274,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     <div class="page report free tabs-page">
       ${tabsNav(r, false)}
       <div class="tab-panel">${tabPanel(r, a, b, curTab(r, false), null)}</div>
+      ${otherMenus(r, false)}
       <p class="fine-print">직접 고른 모양과 답변으로 보는 참고용 성향 풀이예요. 검증된 심리·적성 진단이나 관계 예측은 아니에요.</p>
     </div>
     ${dock({ primary: isGuest(r) && C.products.guest ? [`${won(priceOf('guest'))}으로 궁합 + 내 지문 풀이 보기`, 'pay-report']
@@ -2273,12 +2298,67 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
 
     </div>`;
   }
+  /* v12.49: 구성기학 — 내 별이 놓인 자리로 달을 '힘이 실리는 달 / 쉬어 가며 조심할 달'로 나눔 (C.kyusei.mood) */
+  function kyMood(r) {
+    const K = window.FIL_KYUSEI, hon = kyHon(r), PZ = C.kyusei && C.kyusei.palace, M = C.kyusei && C.kyusei.mood, S = C.saju; if (!K || !hon || !PZ || !M || !S) return null;
+    const Yf = K.yearFortune(S.year, hon), ML = K.monthFortunes(S.year, hon); if (!ML.length) return null;
+    const mon = x => `${Number(String(x.from).split('/')[0])}월`;
+    const pick = list => ML.map((x, i) => ({ i, m: mon(x), p: x.palace })).filter(x => list.includes(x.p));
+    return { year: S.year, Yf, P: PZ[Yf.palace], ML, up: pick(M.up), care: pick(M.care), M };
+  }
+  /* 무료 결과 '흐름 미리보기': 사주 키워드 + 별 자리(무료) / 달 흐름(잠김) */
+  function flowData(r) {
+    if (isChild(r) || !r.birth) return null;
+    const st = sajuOf(r), S = C.saju, km = kyMood(r); if (!st || !S || !km) return null;
+    const YI = yearInfo(), fl = (S.flowByRel && S.flowByRel[relOfEl(st.el, YI.el)]) || S.flow[st.el] || {};
+    return { st, fl, km, open: has(r, 'saju') };
+  }
+  function monthChips(list, open) {
+    if (!list.length) return '<em class="fs-none">없어요</em>';
+    return list.map(x => open ? `<span class="m-chip">${esc(x.m)}</span>` : `<span class="m-chip lock" aria-hidden="true">●월</span>`).join('');
+  }
+  function flowSlide(r) {
+    const D = flowData(r), T = C.flowTeaser; if (!D || !T) return '';
+    const { fl, km, open } = D, fill = t => String(t).replace(/\{year\}/g, km.year).replace(/\{who\}/g, nim(r));
+    const L = km.M.label;
+    return `<div class="flow-slide">
+      <p class="fs-eyebrow">${esc(T.eyebrow)}</p>
+      <h2>${esc(fill(T.title))}</h2>
+      <p class="fs-lead">${esc(T.lead)}</p>
+      <ul class="fs-rows">
+        <li><span>✨ 사주로 본 ${km.year}년</span><strong>${esc(fl.free || '')}</strong></li>
+        <li><span>🌟 ${km.year}년 내 별의 자리</span><strong>${esc(km.P.name)} 자리 · ${esc(km.P.theme)}</strong></li>
+        <li class="${open ? '' : 'lock'}"><span>📈 ${esc(L.up)} <b>${km.up.length}번</b></span><div class="m-chips">${monthChips(km.up, open)}</div></li>
+        <li class="${open ? '' : 'lock'}"><span>⚠️ ${esc(L.care)} <b>${km.care.length}번</b></span><div class="m-chips">${monthChips(km.care, open)}</div></li>
+      </ul>
+      ${open ? `<p class="fs-open">${icon('check')}사주 상세분석이 열려 있어요. '사주 상세분석'과 '구성기학 분석' 메뉴에서 달마다 흐름과 대처 방법을 볼 수 있어요.</p>` : `<div class="fs-cmp">
+        <div><p>무료로 본 것</p><ul>${T.free.map(x => `<li>${icon('check')}${esc(fill(x))}</li>`).join('')}</ul></div>
+        <div class="paid"><p>결제하면 열리는 것</p><ul>${T.paid.map(x => `<li>${icon('lock')}${esc(fill(x))}</li>`).join('')}</ul></div>
+      </div>
+      ${C.products && C.products.saju && payReady(r) ? `<button type="button" class="btn primary fs-pay" data-action="pay" data-value="saju">${icon('lock')}${km.year}년 흐름 전부 열기 · ${won(priceOf('saju'))}</button>` : ''}`}
+      <p class="fs-basis">${esc(km.M.basis)}</p>
+    </div>`;
+  }
+  /* 생년월일 없이 시작했을 때: 흐름 미리보기 대신 생년월일을 넣을 기회 */
+  function birthAskSlide(r) {
+    const T = C.flowTeaser && C.flowTeaser.noBirth; if (!T) return '';
+    return `<div class="flow-slide birth-ask">
+      <p class="fs-eyebrow">지문 + 생년월일</p>
+      <h2>${esc(T.title).replace(/\n/g, '<br>')}</h2>
+      <p class="fs-lead">${esc(T.lead)}</p>
+      ${rolesBox(false, true)}
+      <form class="birth-form" id="birth-form" novalidate><label class="field"><span>생년월일 (8자리)</span><input name="birth" type="text" inputmode="numeric" autocomplete="bday" maxlength="8" placeholder="예) 19950315"></label>${birthExtra()}<p class="form-error" role="alert" hidden></p>
+      <button type="button" class="btn primary" data-action="save-birth">사주·별 미리보기 무료로 열기</button></form>
+    </div>`;
+  }
   function storySlides(r, a, b) {
     const child = isChild(r), S = ['nick'];
     if (invOf(r) && compatCard(r, b, has(r, 'couple'))) S.push('compat');
     S.push('mirror');
     if (hasStar(r, b)) S.push('number');
+    else if (!child && !r.birth && C.flowTeaser) S.push('birthask');
     if (integrateOf(r, b)) S.push('together');
+    if (!child && flowData(r)) S.push('flow');
     S.push('radar', 'reading');
     if (C.kakaoFirst) S.push('kakao');
     S.push('story', 'match');
@@ -2295,6 +2375,8 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       case 'reading': { const extra = sumRows(r, a, b).extra;
         return `<p class="st-read-h">🖐 ${esc(who)} 지문 성향 분석 <small>무료</small></p>${summaryCard(r, a, b)}${deepCard(r, a, b, false)}${extra.length ? `<section class="card read-more"><p class="rm-h">${child ? '우리 아이 사용설명서 맛보기' : '평생 사용설명서 맛보기'}</p><ul class="sum-rows">${extra.map(([e, k, t]) => `<li><span aria-hidden="true">${e}</span><div><small>${k}</small><p>${esc(t)}</p></div></li>`).join('')}</ul></section>` : ''}`; }
       case 'mirror': return mirrorCard(r, a, b);
+      case 'flow': return flowSlide(r);
+      case 'birthask': return birthAskSlide(r);
       case 'number': return KY() ? (r.numSeen ? starCard(r, b, true) : starTeaser(r, b)) : (r.numSeen ? numberCard(r, b, true) : numberTeaser(r, b));
       case 'hit': return hitCard(r, a, b, 'story');
       case 'radar': return radarCard(r);
@@ -2339,25 +2421,66 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     </div>`;
   }
   /* 모아보기 탭 */
+  /* v12.49: 결과 메뉴 — 한눈에 모두 보이게 2줄 격자 + 지금 메뉴 설명 + 아래쪽 '다른 분석' 안내 */
+  const MENU_SHORT = { sum: '종합 분석', detail: '지문 상세', saju: '사주 상세', star: '구성기학', manual: '사용설명서', radar: '타고난 지수', earn: '일·돈', compat: '궁합', offline: '대면검사' };
   function resultTabs(r, paid) {
-    const child = isChild(r);
-    return [['sum', '요약'], ['manual', child ? '📘 우리 아이 사용설명서' : '📘 내 사용설명서'], paid ? ['detail', '📜 상세 풀이'] : null, ['radar', child ? '타고난 힘' : '타고난 지수'], KY() && kyuseiOf(r) ? ['star', '🌟 나의 별'] : null, child ? null : ['saju', '✨ 2027 사주'], child ? null : ['earn', '일·돈'],
-      ['compat', '궁합'], child ? ['offline', '대면검사'] : null].filter(Boolean);
+    const child = isChild(r), ky = KY() && kyuseiOf(r);
+    const list = child ? ['sum', 'detail', ky ? 'star' : null, 'manual', 'radar', 'compat', 'offline'] : ['sum', 'detail', 'saju', ky ? 'star' : null, 'manual', 'radar', 'earn', 'compat'];
+    return list.filter(Boolean).map(k => [k, child && k === 'radar' ? '타고난 힘' : MENU_SHORT[k]]);
   }
+  const menuOf = (r, k) => { const M = (C.resultMenu || {})[k] || {}, child = isChild(r); return { icon: M.icon || '', name: (child && M.childName) || M.name || MENU_SHORT[k] || k, desc: (child && M.childDesc) || M.desc || '' }; };
+  const menuLock = (r, k) => (k === 'detail' && !has(r, 'report')) ? 'lock' : (k === 'saju' && !has(r, 'saju')) || (k === 'star' && !has(r, 'saju')) ? 'part' : '';
   const curTab = (r, paid) => { const T = resultTabs(r, paid).map(x => x[0]); return T.includes(UI.tab) ? UI.tab : 'sum'; };
   function tabsNav(r, paid) {
-    const cur = curTab(r, paid);
-    return `<nav class="r-tabs" role="tablist" aria-label="결과 모아보기">${resultTabs(r, paid).map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === cur}" class="r-tab ${k === cur ? 'on' : ''}" data-action="tab" data-value="${k}">${esc(l)}</button>`).join('')}</nav>`;
+    const cur = curTab(r, paid), M = menuOf(r, cur), T = resultTabs(r, paid);
+    return `<div class="r-menu-wrap"><p class="r-menu-h">결과 메뉴 <small>눌러서 다른 분석도 볼 수 있어요</small></p>
+      <nav class="r-tabs r-menu" role="tablist" aria-label="결과 메뉴" style="--n:${T.length > 7 ? 4 : T.length > 6 ? 4 : 3}">${T.map(([k, l]) => { const lk = menuLock(r, k); return `<button type="button" role="tab" aria-selected="${k === cur}" class="r-tab ${k === cur ? 'on' : ''}" data-action="tab" data-value="${k}"><span class="rm-ic" aria-hidden="true">${menuOf(r, k).icon}</span><span class="rm-n">${esc(l)}</span>${lk === 'lock' ? `<span class="rm-lock" aria-label="잠김">${icon('lock')}</span>` : ''}</button>`; }).join('')}</nav>
+      <p class="r-menu-desc"><b>${M.icon} ${esc(M.name)}</b> · ${esc(M.desc)}</p></div>`;
   }
-  function nextSteps(r) {
-    const child = isChild(r), k = isGuest(r) && C.products.guest ? 'guest' : 'report';
-    const items = [
-      [!!r.channel, '카톡 채널 추가', '내 사용설명서 · 지수 점수 무료', 'channel-unlock', ''],
-      [has(r, 'report'), child ? '우리 아이 평생 풀이' : '평생 지문 풀이', `${won(priceOf(k))} · 숨은 성향 · ${child ? '공부 방식 · 강점 분야' : '돈 버는 스타일 · 맞는 일 TOP 3'}`, 'pay', k],
-      [has(r, 'couple'), child ? '엄마·아빠와 궁합' : '궁합 보기', child ? '엄마·아빠도 엄지 고르고 비교' : '연인·배우자·친구·가족', 'tab', 'compat'],
-      child ? [false, '전문가 대면검사', '열 손가락 1:1 상담', 'tab', 'offline'] : [has(r, 'saju'), '＋ 사주 합치기', '2027년 운세와 방향 (선택)', 'tab', 'saju']
-    ];
-    return `<section class="card next-card"><h2>다음에 볼 것</h2><ol class="next-list">${items.map(([done, t, sub, act, val], i) => `<li><button type="button" class="next-row ${done ? 'done' : ''}" data-action="${act}" ${val ? `data-value="${val}"` : ''} ${done ? 'disabled' : ''}><b>${done ? icon('check') : i + 1}</b><span><strong>${esc(t)}</strong><small>${esc(sub)}</small></span>${done ? '' : icon('chevron')}</button></li>`).join('')}</ol></section>`;
+  /* 각 메뉴 아래쪽: 아직 안 본 핵심 분석 안내 */
+  function otherMenus(r, paid) {
+    const cur = curTab(r, paid), keys = resultTabs(r, paid).map(x => x[0]).filter(k => k !== cur && ['sum', 'detail', 'saju', 'star', 'offline'].includes(k));
+    if (!keys.length) return '';
+    const tag = k => { const lk = menuLock(r, k); return lk === 'lock' ? '<em class="om-tag lock">결제 후 열림</em>' : lk === 'part' ? '<em class="om-tag part">일부 무료</em>' : '<em class="om-tag">열림</em>'; };
+    return `<section class="other-menus"><h2>다른 분석도 확인해 보세요</h2><ul>${keys.map(k => { const M = menuOf(r, k); return `<li><button type="button" data-action="tab" data-value="${k}"><span class="om-ic" aria-hidden="true">${M.icon}</span><span class="om-t"><strong>${esc(M.name)}</strong><small>${esc(M.desc)}</small></span>${tag(k)}${icon('chevron')}</button></li>`; }).join('')}</ul></section>`;
+  }
+
+  /* v12.49: 분석 단계 — 무료 → 결제 → 추가 검사 → 종합 결과. 다음 단계에서 무엇을 더 알 수 있는지 보여 준다 */
+  function journeyCard(r, b) {
+    const J = C.paidNext && C.paidNext.journey; if (!J || !b) return '';
+    const child = isChild(r), Pr = C.products || {}, rp = has(r, 'report'), idxDone = rp && firstMissing(r) == null;
+    const birthDone = child ? !!r.birth && !!kyuseiOf(r) : !!r.birth && has(r, 'saju');
+    const k = isGuest(r) && Pr.guest && !rp ? 'guest' : 'report';
+    const st = J.steps.map(x => {
+      if (x.id === 'thumb') return { ...x, done: true };
+      if (x.id === 'index') return { ...x, done: idxDone, act: rp ? `<button type="button" class="btn primary small" data-action="go-four">검지 2개 확인하러 가기</button>` : Pr[k] ? `<button type="button" class="btn primary small" data-action="pay" data-value="${k}">${icon('lock')}지문 상세분석 열기 · ${won(priceOf(k))}</button>` : '' };
+      if (x.id === 'birth') {
+        const y = (C.saju && C.saju.year) || '';
+        const name = child ? '생년월일로 본 아이의 별' : x.name, get = child ? '태어난 해·달의 별로 본 아이의 모습' : x.get;
+        const form = `<form class="birth-form jc-form" id="birth-form" novalidate><label class="field"><span>생년월일 (8자리)</span><input name="birth" type="text" inputmode="numeric" autocomplete="bday" maxlength="8" placeholder="예) 19950315"></label>${birthExtra()}<p class="form-error" role="alert" hidden></p><button type="button" class="btn primary small" data-action="save-birth">생년월일 넣고 무료로 보기</button></form>`;
+        return { ...x, name, get, done: birthDone, act: !r.birth ? form : child ? '' : Pr.saju ? `<button type="button" class="btn primary small" data-action="pay" data-value="saju">${icon('lock')}${y}년 흐름 열기 · ${won(priceOf('saju'))}</button>` : '' };
+      }
+      if (x.id === 'mix') return { ...x, done: idxDone && birthDone, act: '' };
+      return { ...x, done: false, act: `<button type="button" class="btn secondary small" data-action="apply">대면검사 안내 보기</button>` };
+    });
+    const nextI = st.findIndex(x => !x.done && x.act);
+    const who = child ? '우리 아이' : nim(r);
+    return `<section class="card journey-card">
+      <p class="jc-h">${esc(J.title.replace('{who}', who))}</p>
+      <p class="jc-sub">${esc(J.sub)}</p>
+      <ol class="jc-steps">${st.map((x, i) => `<li class="${x.done ? 'done' : i === nextI ? 'next' : ''}"><b>${x.done ? icon('check') : i + 1}</b><div><strong>${esc(x.name)}${i === nextI ? ' <em>다음 단계</em>' : ''}</strong><small>${x.done ? '확인 완료 · ' : i === nextI ? '여기서 알 수 있어요 · ' : ''}${esc(x.get)}</small>${i === nextI ? x.act : ''}</div></li>`).join('')}</ol>
+    </section>`;
+  }
+  /* 결제 전 '지문 상세분석' 메뉴: 무엇이 들어 있고 어떻게 열리는지 */
+  function detailLocked(r, a, b) {
+    const N = C.paidNext && C.paidNext.index;
+    return `<section class="card detail-locked">
+      <p class="dl-eyebrow">🖐 지문 상세분석</p>
+      <h2>엄지·검지 4개로 보는<br>${isChild(r) ? '우리 아이' : nim(r)}의 지문 심층 분석</h2>
+      ${N ? `<p class="dl-why">${esc(N.why)}</p>
+      <ol class="pst-steps">${N.steps.map((x, i) => `<li class="${i === 0 ? 'done' : ''}"><b>${i === 0 ? icon('check') : i + 1}</b><span>${esc(i === 1 ? '결제 후 ' + x : x)}</span></li>`).join('')}</ol>
+      <ul class="pst-get">${N.get.map(x => `<li>${icon('lock')}<span>${esc(x)}</span></li>`).join('')}</ul>` : ''}
+    </section>${storyCard(r, a, b)}`;
   }
   function tabPanel(r, a, b, t, career) {
     const paid = has(r, 'report'), child = isChild(r);
@@ -2369,7 +2492,8 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       case 'saju': return sajuCard(r, b);
       case 'star': return (starCard(r, b, false) ? starCard(r, b, false) + `<section class="card">${starLuckBlock(r)}</section>` : '') || `<section class="card"><p>생년월일을 넣으면 태어난 해와 달의 별을 볼 수 있어요.</p></section>`;
       case 'offline': return offlineCard(r, 'mid');
-      default: return `${paid ? paidSummary(r, a, b, career) : ''}${nickHero(r, a, b)}${integratedCard(r, b, false)}${summaryCard(r, a, b)}${deepCard(r, a, b, false)}${KY() ? (kyuseiOf(r) ? `<button type="button" class="btn ghost go-star" data-action="tab" data-value="star">🌟 나의 별(구성기학) 따로 보기 ${icon('chevron')}</button>` : '') : numberCard(r, b, false)}${paid ? (child ? '' : couponCard(r) + monthlyCard(r)) : nextSteps(r)}${methodBox(child, true)}${reviewCard(r)}${paid ? '' : '<button type="button" class="text-link st-replay" data-action="story-replay">처음부터 한 장씩 다시 보기</button><button type="button" class="text-link st-replay" data-action="repick-thumbs">엄지 모양 다시 고르기</button>'}`;
+      case 'detail': return detailLocked(r, a, b);
+      default: return `${paid ? paidSummary(r, a, b, career) + journeyCard(r, b) : ''}${nickHero(r, a, b)}${paid ? '' : journeyCard(r, b)}${integratedCard(r, b, false)}${rolesBox(child, true)}${!child && !has(r, 'saju') && flowData(r) ? `<section class="card flow-card">${flowSlide(r)}</section>` : ''}${summaryCard(r, a, b)}${deepCard(r, a, b, false)}${KY() ? (kyuseiOf(r) ? `<button type="button" class="btn ghost go-star" data-action="tab" data-value="star">🌟 나의 별(구성기학) 따로 보기 ${icon('chevron')}</button>` : '') : numberCard(r, b, false)}${paid ? (child ? '' : couponCard(r) + monthlyCard(r)) : ''}${methodBox(child, true)}${reviewCard(r)}${paid ? '' : '<button type="button" class="text-link st-replay" data-action="story-replay">처음부터 한 장씩 다시 보기</button><button type="button" class="text-link st-replay" data-action="repick-thumbs">엄지 모양 다시 고르기</button>'}`;
     }
   }
 
@@ -2624,20 +2748,26 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   let applyState = null; // null | 'sending' | 'sent'
   const leadReady = () => C.lead && typeof C.lead.endpoint === 'string' && /^https:\/\//.test(C.lead.endpoint);
   function apply() {
-    const r = rec(), head = topbar({ title: '대면 상담 신청' });
+    const r = rec(), head = topbar({ title: '전문가 대면 지문검사' });
     const offline = linkReady(C.links && C.links.offlineApply) ? C.links.offlineApply : null;
     if (applyState === 'sent') return `${head}<div class="page"><p class="eyebrow">신청 완료</p><h1>상담 신청이<br>접수됐어요</h1><p class="lead">남겨 주신 연락처로 담당자가 연락드릴게요.</p>
       ${offline ? `<a class="link-row" href="${esc(offline)}" target="_blank" rel="noopener" style="margin-top:20px">${icon('hand')}<span><strong>핑거인사이트랩 안내 보기</strong><small>외부 페이지로 이동해요</small></span>${icon('chevron')}</a>` : ''}</div>
       ${dock({ primary: ['내 결과로 돌아가기', 'back'] })}`;
     const picked = FINGERS.map(f => type(r.fingers[f.key])).filter(Boolean);
     const core = type(r.fingers.L1);
-    const intro = `<p class="eyebrow">전문가 상담</p><h1>열 손가락 전체를<br>전문가와 함께 봐요</h1>
-      <p class="lead">셀프 체크는 내가 고른 모양으로 보는 참고 결과예요. 대면 상담에서는 전문가가 열 손가락을 직접 보고 자세히 풀어드려요.</p>
+    const G = C.offlineGuide || {}, real = v => v && !/^\[/.test(String(v).trim()), sp = C.price || {}, cp = has(r, 'coupon') && sp.offlineSpecial;
+    const how = leadReady() ? '아래 신청서를 남기면 담당자가 연락드려 일정을 함께 정해요.' : offline ? '아래 \'신청 페이지로 이동\'을 누르면 핑거인사이트랩 신청 페이지에서 신청할 수 있어요.' : '';
+    const rows = (G.rows || []).map(x => x.k === '신청 방법' ? { ...x, v: how } : x).filter(x => real(x.v));
+    const intro = `<p class="eyebrow">전문가 대면 지문검사 신청</p><h1>열 손가락 전체를<br>전문가와 함께 봐요</h1>
+      <p class="lead">${esc(G.lead || '셀프 체크는 내가 고른 모양으로 보는 참고 결과예요. 대면 검사에서는 전문가가 열 손가락을 직접 보고 자세히 풀어드려요.')}</p>
+      ${C.proof ? `<p class="oc-proof">${icon('check')}${esc(C.proof)}</p>` : ''}
+      ${rows.length ? `<section class="card offline-guide"><h2>검사 안내</h2><dl>${rows.map(x => `<div><dt>${esc(x.k)}</dt><dd>${esc(x.v)}</dd></div>`).join('')}</dl>
+        ${cp ? `<p class="og-coupon">🎟 쿠폰 적용가 ${sp.offlineList ? `<s>${won(sp.offlineList)}</s> → ` : ''}<b>${won(sp.offlineSpecial)}</b></p>` : ''}</section>` : ''}
       ${core ? `<p class="kept-note">지금까지 고른 모양 ${picked.length}개${core ? ` · 왼손 엄지 <b>${esc(core.name)}</b>` : ''}이(가) 신청서에 함께 전달돼요.</p>` : ''}`;
     void 0;
     if (!leadReady()) return `${head}<div class="page">${intro}
       ${C.showPlaceholders ? '<div class="notice-box warn"><p>온라인 신청서는 아직 연결 전이에요. config.js의 lead.endpoint에 받는 주소를 넣으면 이 자리에 신청서가 나와요.</p></div>' : ''}
-      </div>${offline ? `<div class="action-dock"><div class="dock-buttons"><a class="btn primary" href="${esc(offline)}" target="_blank" rel="noopener">신청 페이지로 이동</a></div></div>` : ''}`;
+      </div>${offline ? `<div class="action-dock"><div class="dock-buttons"><a class="btn primary" href="${esc(offline)}" target="_blank" rel="noopener">대면 지문검사 신청 페이지로 이동</a></div></div>` : ''}`;
     const consent = C.lead.consent || '';
     const privacy = linkReady(C.links && C.links.privacy) ? `<a href="${esc(C.links.privacy)}" target="_blank" rel="noopener">개인정보처리방침</a>` : '';
     return `${head}<div class="page">${intro}
@@ -2653,7 +2783,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       </form>
       <p class="fine-print">이름·연락처는 이 휴대폰에 저장하지 않고 신청할 때만 보내요.</p>
     </div>
-    ${dock({ primary: ['상담 신청하기', 'submit-lead'] })}`;
+    ${dock({ primary: ['대면 지문검사 신청하기', 'submit-lead'] })}`;
   }
   async function submitLead() {
     const form = document.getElementById('lead-form'); if (!form || applyState === 'sending') return;
@@ -3431,6 +3561,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       case 'tab': UI.tab = v || 'sum'; render({ scrollY: 0 }); break;
       case 'home-who': if (v === 'self' || v === 'child') { homeWho = v; render({ scrollY: window.scrollY }); } break;
       case 'intro-next': introNext(); break;
+      case 'intro-nobirth': introNext(true); break;
       case 'show-consent': showConsent(v); break;
       case 'pay': pay(C.products && C.products[v] ? v : 'report'); break;
       case 'report-fix-thumb': { const r = rec(); const st = PLANS.two.find(i => !type(r.fingers[FINGERS[i].key])); go({ screen: 'finger', step: st == null ? 0 : st, editing: false }); break; }
