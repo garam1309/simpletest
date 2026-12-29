@@ -2871,6 +2871,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       <h2>${child ? `아이가 타고난 힘 ${ax.length}가지` : `인복부터 촉까지, 타고난 ${ax.length}가지`}</h2>
       <div class="rd-key"><span><i class="kk-m"></i><b>네이비 굵은 선</b> 종합 점수 · 화면의 숫자</span><span><i class="kk-o"></i><b>파랑 점선</b> 왼손 ${deep ? '엄지·검지' : '엄지'} · 보여지는 나</span><span><i class="kk-i"></i><b>초록 선</b> 오른손 ${deep ? '엄지·검지' : '엄지'} · 타고난 나</span><small>파랑과 초록이 벌어진 곳일수록 겉과 속이 다른 지수예요</small></div>
       ${radarSvg(ax, [[a, 'rd-outer'], [b, 'rd-inner'], [mix, 'rd-main']], showVal)}
+      ${a.every((v, i) => v === b[i]) ? `<p class="rd-same">${icon('check')}왼손과 오른손이 같은 결이라 파랑·초록 선이 종합 선과 겹쳐 보여요. 겉과 속이 거의 같다는 뜻이에요.</p>` : ''}
       ${C.scoreBand ? `<ul class="rd-bands">${ax.map((x, i) => { const v = showVal[i]; const bd = v == null ? null : bandOf(v); return `<li class="${bd || 'lk'}"><span>${esc(x.label)}</span><b>${v == null ? icon('lock') : v}</b><em>${bd ? esc(C.scoreBand[bd]) : '잠김'}</em></li>`; }).join('')}</ul><p class="rd-band-note">${(() => { const B = C.radar.band; return B ? `${B.cut.hi} 이상 ${B.label.hi} · ${B.cut.good}~${B.cut.hi - 1} ${B.label.good} · ${B.cut.mid}~${B.cut.good - 1} ${B.label.mid} · ${B.cut.mid - 1} 이하 ${B.label.lo}` : ''; })()} (좋고 나쁨이 아니라 어떤 힘이 더 드러나 있는지예요)</p>` : ''}
       ${C.scoreHow ? `<details class="bn-calc rd-how"><summary>이 점수는 어떻게 나왔나요?</summary><p>${esc(C.scoreHow)}</p></details>` : ''}
 
