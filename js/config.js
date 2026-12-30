@@ -3758,7 +3758,7 @@ window.FIL_CONFIG = {
 (function () { const C = window.FIL_CONFIG; if (!C) return;
   const G = { arch: '#6F86E8', loop: '#E58FAE', whorl: '#F6C343', other: '#9FB4E6' };
   (C.patternGroups || []).forEach(g => { if (G[g.id]) g.color = G[g.id]; });
-  (C.types || []).forEach(t => { if (G[t.group]) t.color = G[t.group]; t.ink = '#40343A'; });
+  (C.types || []).forEach(t => { if (G[t.group]) t.color = G[t.group]; t.ink = '#27315b'; });
   const I = { sum: 'link', detail: 'hand', saju: 'sun', star: 'star', manual: 'list', radar: 'chart', earn: 'coin', compat: 'heart', offline: 'chat' };
   Object.entries(I).forEach(([k, v]) => { if (C.resultMenu && C.resultMenu[k]) C.resultMenu[k].icon = v; });
   const R = { fp: 'hand', saju: 'sun', star: 'star', mix: 'link' };
@@ -3964,4 +3964,37 @@ window.FIL_CONFIG = {
   /* 교육자료 문구: 감성형 = 약지 방향, 관찰형 = 엄지 방향 ('(바깥쪽)'은 엄지에서 반대라 뺌) */
   const E = { emotional: '고리 꼬리가 약지 쪽으로 빠져요', observant: '고리 꼬리가 엄지 쪽으로 빠져요' };
   (C.types || []).forEach(t => { if (E[t.id]) t.easy = E[t.id]; });
+})();
+
+/* ===== v15: 캐릭터 설정 · 오픈 안전장치 ===== */
+(function () { const C = window.FIL_CONFIG; if (!C) return;
+  /* 유형 설명을 바탕으로 만든 재미 설정. line 한 줄 소개 · say 말버릇 · like/hate · prop 소품 · ask 친구에게 묻는 말(공유 카드) */
+  const K = {
+    stable: { line: '모두가 흔들려도 자기 자리를 지키는 친구', say: '괜찮아, 난 여기 있을게.', like: '늘 먹던 메뉴, 조용한 음악', hate: '갑자기 바뀌는 약속', prop: '노란 헤드폰과 따뜻한 컵', ask: '나 힘들 때, 티 났어?' },
+    research: { line: '엉뚱한 상상을 현실로 이어 가는 친구', say: '잠깐, 방금 엄청난 게 떠올랐어!', like: '혼자 멍하니 있는 시간, 밤하늘', hate: '정답만 고르라는 말', prop: '별이 달린 고깔모자', ask: '내가 했던 제일 엉뚱한 말은?' },
+    emotional: { line: '친구의 작은 표정까지 알아보는 친구', say: '오늘 무슨 일 있었지? 다 들어 줄게.', like: '고맙다는 말, 꼭 안아 주기', hate: '차가운 말투, 읽고 답 없는 메시지', prop: '마음을 담는 하트', ask: '내가 제일 다정했던 순간은?' },
+    observant: { line: '궁금한 건 직접 봐야 직성이 풀리는 친구', say: '음… 뭔가 이상한데?', like: '숨은 단서 찾기, 창밖 구경', hate: '대충 넘어가자는 말', prop: '커다란 돋보기', ask: '내가 먼저 눈치챘던 일은?' },
+    relational: { line: '혼자보다 함께일 때 더 신나는 친구', say: '다 같이 가자! 너도, 너도!', like: '단체 사진, 갑자기 생긴 모임', hate: '나만 빼고 정한 약속', prop: '여럿이 붙잡는 동그란 튜브', ask: '우리 다음엔 언제 모여?' },
+    practical: { line: '생각보다 발이 먼저 나가는 친구', say: '벌써 해 놨는데?', like: '다 지운 할 일 목록, 빠른 답장', hate: '끝나지 않는 회의', prop: '뭐든 들어 있는 작은 가방', ask: '나한테 제일 맡기고 싶은 일은?' },
+    perfection: { line: '작은 차이도 놓치지 않는 친구', say: '한 번만 더 확인하고.', like: '깔끔한 정리, 새 연필', hate: '맞춤법 틀린 공지', prop: '잘 깎은 큰 연필', ask: '내가 제일 꼼꼼했던 순간은?' },
+    passionate: { line: '좋아하면 온몸으로 표현하는 친구', say: '이거 완전 재밌겠다! 지금 하자!', like: '새로운 도전, 큰 박수', hate: '나중에 하자는 말', prop: '불꽃처럼 휘날리는 망토', ask: '내가 요즘 푹 빠진 건?' }
+  };
+  Object.entries(K).forEach(([id, v]) => { C.characters[id] = { ...(C.characters[id] || {}), ...v }; });
+  /* 우리끼리 지문 캐릭터 모으기. on:false 면 숨김. need = 검사를 끝내고 보내 준 친구 수 */
+  C.gather = {
+    on: true,
+    goods: [
+      { id: 'wall', need: 1, name: '내 캐릭터 배경화면', desc: '휴대폰 배경으로 써요' },
+      { id: 'group', need: 3, name: '우리끼리 단체 사진', desc: '모은 친구가 다 나와요' },
+      { id: 'stick', need: 5, name: '내 캐릭터 스티커', desc: '배경이 투명해서 붙여 쓰기 좋아요' }
+    ],
+    rules: ['친구가 검사를 끝내고 내 캐릭터 보내 주기를 눌러야 1명으로 세요.', '같은 친구가 여러 번 보내도 1명이에요. 이름을 안 쓰고 캐릭터 조합까지 같으면 한 사람으로 봐요.', '내 휴대폰에서 혼자 한 검사는 세지 않아요.', '아이 결과는 모으기에 쓰지 않아요.', '모은 기록은 이 휴대폰에만 저장돼요. 기록을 지우면 함께 사라져요.']
+  };
+  /* 매달 구독: 자동결제 계약과 해지 처리를 연결한 뒤 true */
+  C.monthlyReady = false;
+  /* 결제 연결 전 '무료로 열리는 테스트'는 내 컴퓨터에서만. 올린 사이트에서는 주소 뒤에 ?test=1 을 붙인 창에서만 열린다 */
+  if (typeof location !== 'undefined' && C.showPlaceholders) {
+    let t = false; try { if (/[?&]test=1(&|$)/.test(location.search)) sessionStorage.setItem('fil_test', '1'); t = sessionStorage.getItem('fil_test') === '1'; } catch (e) { /* 저장 막힘 */ }
+    if (!t && location.protocol !== 'file:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) C.showPlaceholders = false;
+  }
 })();
