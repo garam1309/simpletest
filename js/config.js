@@ -316,7 +316,7 @@ window.FIL_CONFIG = {
   lead: {
     endpoint: null,
     marketingConsent: '[광고성 정보 수신 동의 문구 — 카카오톡 알림톡·문자로 받을 내용(풀이 업데이트·이벤트·할인 안내), 보유 기간, 언제든 수신 거부 가능하다는 안내를 회사 기준으로 적어 주세요]',
-    consent: '[개인정보 수집·이용 동의 문구 — 수집 항목(별명 또는 이름·생년월일(필수)·태어난 시간(선택)·고른 지문 모양, 대면검사 신청 시 연락처), 이용 목적(풀이 제공·상담 연락), 보유 기간, 동의 거부 시 불이익을 회사 기준으로 적어 주세요]'
+    consent: '[개인정보 수집·이용 동의 문구 — 수집 항목(별명 또는 이름·생년월일·태어난 시간(선택)·고른 지문 모양, 대면검사 신청 시 연락처), 이용 목적(풀이 제공·상담 연락), 보유 기간, 동의 거부 시 불이익을 회사 기준으로 적어 주세요]'
   },
 
   /* 가격 (원) */
@@ -3758,7 +3758,7 @@ window.FIL_CONFIG = {
 (function () { const C = window.FIL_CONFIG; if (!C) return;
   const G = { arch: '#6F86E8', loop: '#E58FAE', whorl: '#F6C343', other: '#9FB4E6' };
   (C.patternGroups || []).forEach(g => { if (G[g.id]) g.color = G[g.id]; });
-  (C.types || []).forEach(t => { if (G[t.group]) t.color = G[t.group]; t.ink = '#15213B'; });
+  (C.types || []).forEach(t => { if (G[t.group]) t.color = G[t.group]; t.ink = '#40343A'; });
   const I = { sum: 'link', detail: 'hand', saju: 'sun', star: 'star', manual: 'list', radar: 'chart', earn: 'coin', compat: 'heart', offline: 'chat' };
   Object.entries(I).forEach(([k, v]) => { if (C.resultMenu && C.resultMenu[k]) C.resultMenu[k].icon = v; });
   const R = { fp: 'hand', saju: 'sun', star: 'star', mix: 'link' };
@@ -3945,4 +3945,23 @@ window.FIL_CONFIG = {
       '혼자 있는 시간을 비슷하게 원해요', '혼자 있고 싶은 정도가 달라요', '아이의 혼자 시간을 정해진 시간으로 지켜 주세요')
   ];
   C.algoVersion = 'FIL-2026.12.29-v35';
+})();
+
+/* =====================================================================
+ * 2026-12-30 v14 — 새 첫 화면 · 지문 먼저 · 생년월일은 나중에
+ * 유형 8개, 점수표, 계산 규칙은 v13.5 그대로라 algoVersion 도 그대로 둬요.
+ * ===================================================================== */
+(function () { const C = window.FIL_CONFIG; if (!C) return;
+  /* 첫 화면 문구 */
+  C.hero = { title: '내 엄지엔<br>누가 살고 있을까?', lead: '엄지 두 개만 보면 만날 수 있어요.', cta: '무료로 만나 보기' };
+  /* 캐릭터 이름 (그림은 js/characters.js) */
+  C.characters = { stable: { name: '버팀이' }, research: { name: '몽글이' }, emotional: { name: '다정이' }, observant: { name: '탐탐이' }, relational: { name: '고리미' }, practical: { name: '척척이' }, perfection: { name: '꼼꼼이' }, passionate: { name: '반짝이' } };
+  /* 결과를 본 뒤 묻는 말 */
+  if (C.flowTeaser) C.flowTeaser.noBirth = {
+    adult: { title: '나를 더 자세히\n알고 싶으세요?', lead: '태어난 날을 알려주시면 사주와 나의 별(구성기학)도 이어서 볼 수 있어요.', yes: '사주·나의 별도 볼래요' },
+    child: { title: '우리 아이를 더 자세히\n알고 싶으세요?', lead: '태어난 날을 알려주시면 아이의 별(구성기학)도 이어서 볼 수 있어요.', yes: '아이의 별도 볼래요' }
+  };
+  /* 교육자료 문구: 감성형 = 약지 방향, 관찰형 = 엄지 방향 ('(바깥쪽)'은 엄지에서 반대라 뺌) */
+  const E = { emotional: '고리 꼬리가 약지 쪽으로 빠져요', observant: '고리 꼬리가 엄지 쪽으로 빠져요' };
+  (C.types || []).forEach(t => { if (E[t.id]) t.easy = E[t.id]; });
 })();

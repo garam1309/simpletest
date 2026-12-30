@@ -1,13 +1,13 @@
 {
   "name": "핑거인사이트랩 · 지문 모양 비교",
   "short_name": "지문 모양",
-  "description": "내 손끝 지문을 직접 확인하고 가장 비슷한 유형을 골라, 생년월일로 사주와 구성기학까지 함께 살펴봐요.",
+  "description": "엄지 두 개만 보면 내 지문 캐릭터를 만날 수 있어요.",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f7f4ee",
-  "theme_color": "#15213b",
+  "background_color": "#FFD45E",
+  "theme_color": "#FFD45E",
   "icons": [
     {
       "src": "icon.svg",

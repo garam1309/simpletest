@@ -20,7 +20,7 @@
   const VIEWS = { pair: '나란히', diagram: '도식', photo: '실제 지문' };
   const TYPES = new Map(C.types.map(t => [t.id, t]));
   const GROUPS = new Map(C.patternGroups.map(g => [g.id, g]));
-  const UNKNOWN_COLOR = '#8D96B3';
+  const UNKNOWN_COLOR = '#b9aaab';
   /* 진행 범위: quick = 왼손 엄지 하나(빠른 결과), four = 양손 엄지·검지(간단 결과지), full = 열 손가락 */
   const PLANS = { two: [0, 5], four: [0, 5, 1, 6], full: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] };
   /* 풀이(four) 흐름에서 손가락마다 붙는 이름: 왼손 = 보여지는 나, 오른손 = 타고난 나 */
@@ -206,7 +206,8 @@
   const prevStepIn = (r, step) => { const p = planOf(r), i = p.indexOf(step); return i > 0 ? p[i - 1] : null; };
   const firstMissing = r => planOf(r).find(i => !answered(r.fingers[FINGERS[i].key]));
   const planDest = r => (r.plan === 'two' ? (r.done ? 'report' : 'analyzing') : r.plan === 'four' ? 'report' : 'review');
-  const nameOf = r => (r && r.name ? r.name : subjectName(r || {}));
+  /* v14: 이름을 먼저 묻지 않아요. 이름이 없으면 '당신' · '우리 아이'로 불러요 */
+  const nameOf = r => (r && r.name ? r.name : r && r.subject === 'child' ? '우리 아이' : r && r.subject === 'companion' ? SUBJECTS.companion : '당신');
   const nim = r => { const n = nameOf(r); if (r && r.subject === 'child' && r.name) { const c = n.charCodeAt(n.length - 1); return esc(n) + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : ''); } return `${esc(n)}${r && r.name ? '님' : ''}`; };
   /* 강점·주의 한 줄: 앱 말투(C.voice)가 있으면 그걸, 없으면 회사 결과지 문구 */
   const voiceOf = (r, b, i) => { const V = C.voice && C.voice[isChild(r) ? 'child' : 'adult']; const v = V && V[b.id]; return (v && v[i]) || (i ? refOf(b).cautions[0] : refOf(b).strengths[0]) || ''; };
@@ -216,7 +217,7 @@
 
   function persist() {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ v: 3, taxonomyVersion: C.taxonomyVersion, records: DB.records, view: DB.view, notice: DB.notice, invite: DB.invite, ref: DB.ref, ui: UI }));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ v: 3, taxonomyVersion: C.taxonomyVersion, records: DB.records, view: DB.view, notice: DB.notice, invite: DB.invite, ref: DB.ref, marks: markOn(), ui: UI }));
       storageOK = true;
     } catch (_) { storageOK = false; }
   }
@@ -229,7 +230,7 @@
       name: typeof r.name === 'string' ? r.name.slice(0, 10) : '', birth: /^\d{8}$/.test(r.birth) ? r.birth : '', cal: ['s', 'l', 'll'].includes(r.cal) ? r.cal : 's', btime: /^\d{4}$/.test(r.btime || '') ? r.btime : '', gender: r.gender === 'm' || r.gender === 'f' ? r.gender : '', place: typeof r.place === 'string' && /^[a-z]{2,12}$/.test(r.place) ? r.place : '', lead: !!r.lead, paid: !!r.paid, survey: new RegExp(`^[${ANS()}-]{${SVN()}}$`).test(r.survey || '') ? r.survey : ''   /* v13.5: c·d·e 답이 새로고침 때 지워지던 문제 수정 */, imp: impOk(r.imp) ? r.imp : '', feedback: Number.isInteger(r.feedback) && r.feedback >= 0 && r.feedback <= 5 ? r.feedback : 0,
       channel: !!r.channel, items: Array.isArray(r.items) ? r.items.filter(x => ['report', 'saju', 'couple', 'bundle', 'guest'].includes(x)) : [], guest: !!r.guest, sset: /^(v[23]-)?(kid|adult2?(-(couple|spouse|friend|family))?)$/.test(r.sset || '') ? r.sset : 'adult',
       hits: r.hits && typeof r.hits === 'object' ? Object.fromEntries(Object.entries(r.hits).filter(([k, x]) => /^[0-4]$/.test(k) && (x === 'y' || x === 'n'))) : {},
-      hitSent: !!r.hitSent, storyDone: !!r.storyDone, review: typeof r.review === 'string' ? r.review.slice(0, 300) : '', kakaoSkip: !!r.kakaoSkip, sent: r.sent && REL[r.sent.m] ? { m: r.sent.m, at: Number(r.sent.at) || 0 } : null, inv: r.inv ? cleanInvite(r.inv) : null, snap: cleanSnap(r.snap), csnap: cleanCsnap(r.csnap), fsnap: cleanFsnap(r.fsnap), invBound: !!r.invBound, slide: Number.isInteger(r.slide) && r.slide >= 0 && r.slide < 30 ? r.slide : 0, srel: ['couple', 'spouse', 'friend', 'family'].includes(r.srel) ? r.srel : '', seenTabs: Array.isArray(r.seenTabs) ? r.seenTabs.filter(x => typeof x === 'string' && /^[a-z]{2,10}$/.test(x)).slice(0, 12) : [], justPaid: ['report', 'bundle', 'guest'].includes(r.justPaid) ? r.justPaid : '', fourNew: !!r.fourNew, pending: r.pending && /^[\w-]{6,64}$/.test(r.pending.orderId || '') && (C.products || {})[r.pending.item] ? { orderId: r.pending.orderId, item: r.pending.item, amount: Number(r.pending.amount) || 0, at: Number(r.pending.at) || 0 } : null, orders: Array.isArray(r.orders) ? r.orders.filter(x => /^[\w-]{6,64}$/.test(x)).slice(-20) : [] };
+      hitSent: !!r.hitSent, storyDone: !!r.storyDone, review: typeof r.review === 'string' ? r.review.slice(0, 300) : '', kakaoSkip: !!r.kakaoSkip, sent: r.sent && REL[r.sent.m] ? { m: r.sent.m, at: Number(r.sent.at) || 0 } : null, inv: r.inv ? cleanInvite(r.inv) : null, snap: cleanSnap(r.snap), csnap: cleanCsnap(r.csnap), fsnap: cleanFsnap(r.fsnap), invBound: !!r.invBound, unsure: r.unsure && typeof r.unsure === 'object' ? Object.fromEntries(FINGERS.filter(f => r.unsure[f.key] === true).map(f => [f.key, true])) : {}, slide: Number.isInteger(r.slide) && r.slide >= 0 && r.slide < 30 ? r.slide : 0, srel: ['couple', 'spouse', 'friend', 'family'].includes(r.srel) ? r.srel : '', seenTabs: Array.isArray(r.seenTabs) ? r.seenTabs.filter(x => typeof x === 'string' && /^[a-z]{2,10}$/.test(x)).slice(0, 12) : [], justPaid: ['report', 'bundle', 'guest'].includes(r.justPaid) ? r.justPaid : '', fourNew: !!r.fourNew, pending: r.pending && /^[\w-]{6,64}$/.test(r.pending.orderId || '') && (C.products || {})[r.pending.item] ? { orderId: r.pending.orderId, item: r.pending.item, amount: Number(r.pending.amount) || 0, at: Number(r.pending.at) || 0 } : null, orders: Array.isArray(r.orders) ? r.orders.filter(x => /^[\w-]{6,64}$/.test(x)).slice(-20) : [] };
   }
   function cleanUI(u) {
     const ui = { ...blankUI(), ...(u && typeof u === 'object' ? u : {}) };
@@ -238,7 +239,7 @@
     ui.stage = ui.stage === 'type' && GROUPS.has(ui.group) ? 'type' : 'group';
     if (ui.stage === 'group') ui.group = null;
     ui.editing = !!ui.editing && ui.screen === 'finger';
-    if (ui.screen === 'guide') return SUBJECTS[ui.pendingSubject] ? ui : blankUI();
+    if (ui.screen === 'guide' || ui.screen === 'how') return SUBJECTS[ui.pendingSubject] ? ui : blankUI();
     if (ui.screen === 'gate') ui.screen = 'report';
     if (['finger', 'review', 'result', 'report', 'compare', 'apply', 'analyzing', 'survey'].includes(ui.screen) && !rec(ui.recordId)) return blankUI();
     ui.sq = Number.isInteger(ui.sq) && ui.sq >= 0 && ui.sq <= SVN() ? ui.sq : 0;
@@ -254,6 +255,7 @@
       DB.notice = d.notice === 'moved' || d.notice === 'cleared' ? d.notice : null;
       DB.invite = cleanInvite(d.invite);
       DB.ref = cleanRef(d.ref);
+      DB.marks = d.marks !== false;
       UI = cleanUI(d.ui);
     }
   }
@@ -321,7 +323,10 @@
     return Object.fromEntries(Object.entries(v).filter(([k, x]) => typeof k === 'string' && k.length < 200 && Array.isArray(x) && Number.isInteger(x[0]) && typeof x[1] === 'string').slice(-12).map(([k, x]) => [k, [x[0], x[1].slice(0, 12)]]));
   }
   function cleanRef(v) { return typeof v === 'string' && /^[\w.-]{1,40}$/.test(v) ? v : null; }
-  function pruneEmpty() { DB.records = DB.records.filter(r => r.done || answeredCount(r) > 0); }
+  function pruneEmpty() {
+    /* 아직 아무것도 안 고른 기록을 지울 때, 거기 묶인 초대는 되돌려 둔다 */
+    const lost = DB.records.find(r => !r.done && answeredCount(r) === 0 && r.invBound && r.inv); if (lost && !DB.invite) DB.invite = { ...lost.inv };
+    DB.records = DB.records.filter(r => r.done || answeredCount(r) > 0); }
 
   /* ---------- tally ---------- */
   function tally(r) {
@@ -345,7 +350,7 @@
   /* ---------- navigation & history ---------- */
   const keyOf = u => {
     switch (u.screen) {
-      case 'guide': return `guide|${u.pendingSubject}`;
+      case 'guide': case 'how': return `${u.screen}|${u.pendingSubject}`;
       case 'finger': return `finger|${u.recordId}|${u.step}|${u.stage}|${u.group || ''}|${u.editing ? 'e' : ''}`;
       case 'review': case 'result': case 'report': case 'apply': case 'analyzing': case 'gate': return `${u.screen}|${u.recordId}`;
       case 'survey': return `survey|${u.recordId}|${u.sq}`;
@@ -375,7 +380,8 @@
    */
   function go(next, opts = {}) {
     const target = { ...UI, ...next };
-    if (target.screen !== 'guide') target.pendingSubject = null;
+    if (target.screen !== 'guide' && target.screen !== 'how') target.pendingSubject = null;
+    if (target.screen !== 'report') target.bask = false;
     if (target.screen !== 'finger') { target.stage = 'group'; target.group = null; target.editing = false; target.editBase = null; }
     else if (!('stage' in next) && (UI.screen !== 'finger' || UI.step !== target.step || UI.recordId !== target.recordId)) syncFinger(target);
     const st = history.state;
@@ -396,12 +402,14 @@
   function logicalParent() {
     switch (UI.screen) {
       case 'guide': return { screen: 'home' };
+      case 'how': return { screen: 'intro' };
       case 'finger': {
         const r = rec();
         if (UI.editing) return { screen: editHome(r) };
         if (UI.stage === 'type') return { stage: 'group', group: null };
         const p = prevStepIn(r, UI.step);
         if (p != null) return { step: p };
+        if (r && r.plan === 'two' && !r.done) return { screen: 'how', pendingSubject: r.subject };
         if (r && r.plan !== 'full') return { screen: 'home' };
         return { screen: 'guide', pendingSubject: r?.subject || 'self' };
       }
@@ -438,6 +446,7 @@
     if (UI.screen === 'home' || UI.screen === 'records') pruneEmpty();
     app.innerHTML = `<div class="screen screen-${UI.screen}${opts.focus ? ' enter' : ''}">${SCREENS[UI.screen]()}</div>`;
     persist();
+    restorePics();
     if (dockObserver) dockObserver.disconnect();
     const dockEl = app.querySelector('.action-dock');
     setDockHeight(dockEl);
@@ -471,65 +480,58 @@
     return `<span class="cover-pair">${imgs.map(src => `<img src="${esc(src)}" alt="" loading="lazy" width="480" height="560">`).join('')}</span>`;
   }
 
+  /* ---------- v14: 지문 방향과 중요한 곳 색 표시 (규칙은 js/finger-guide.js) ---------- */
+  const GD = window.FIL_GUIDE || { mark: {}, group: {}, type: {} };
+  const diaSrc = t => t.imageCrop || t.image;                       // 유형 이름 글자가 없는 그림이 있으면 그걸 쓴다
+  const diaFlip = (t, hand) => hand === 'L' && !!t.imageCrop;       // 글자가 박힌 도식은 뒤집지 않는다
+  const diaImg = (t, hand, alt = '') => `<img src="${esc(diaSrc(t))}" alt="${esc(alt)}" ${diaFlip(t, hand) ? 'class="mir"' : ''} loading="lazy" width="480" height="480">`;
+  const markOn = () => DB.marks !== false;
+  const printPic = (t, hand, alt = '') => { const on = markOn() && GD.mark[t.id]; return `<span class="fpx ${hand === 'L' ? 'mir' : ''} ${on ? 'on' : ''}"><img src="${esc(t.photo || diaSrc(t))}" alt="${esc(alt)}" width="260" height="300">${on ? `<svg viewBox="0 0 100 115.4" aria-hidden="true">${GD.mark[t.id]}</svg>` : ''}</span>`; };
+  /* 고리 꼬리가 나가는 쪽: 교육자료 말 그대로 약지 방향/엄지 방향 */
+  const tailWord = (id, f) => id === 'emotional' ? (f.digit === '소지' ? '바깥쪽' : f.digit === '약지' ? '새끼손가락 쪽' : '약지 쪽') : f.digit === '엄지' ? '엄지 바깥쪽' : '엄지 쪽';
+  const optText = (t, f) => t.group === 'loop' && f ? [`꼬리가 ${tailWord(t.id, f)}`, `고리 끝이 ${tailWord(t.id, f)}으로 나가요`] : GD.type[t.id] || [t.easy || t.name, t.description || ''];
+  const sideWords = f => { const s = [tailWord('emotional', f), tailWord('observant', f)]; return f.hand === 'L' ? s.reverse() : s; };
+  const markKey = (delta = true) => `<div class="mark-key"><span><i class="k-f"></i>선의 흐름</span><span><i class="k-c"></i>중심점</span>${delta ? '<span><i class="k-d"></i>삼각점</span>' : ''}<button type="button" data-action="marks" aria-pressed="${markOn()}">${markOn() ? '색 끄기' : '색 켜기'}</button></div>`;
+  /* 캐릭터 그림 (js/characters.js) — mood: 0 기쁨 · 1 사랑 · 2 나다운 순간 */
+  let chN = 0;
+  const charSvg = (id, mood = 0) => { const L = (window.FIL_CHARS || {})[id]; if (!L) return ''; const u = 'c' + (chN++) + '_'; return L[mood].replace(/id="/g, `id="${u}`).replace(/url\(#/g, `url(#${u}`); };
+  const charName = id => ((C.characters || {})[id] || {}).name || '';
+  /* 내 엄지 사진: 이 화면의 메모리에만 있고 저장하거나 보내지 않는다 */
+  const pics = {};
+  const picKey = () => `${UI.recordId}|${UI.step}`;
+  const clearPics = () => Object.keys(pics).forEach(k => { URL.revokeObjectURL(pics[k].url); delete pics[k]; });
+  function restorePics() { const p = pics[picKey()]; if (p) app.querySelectorAll('.cam-view').forEach(v => { v.scrollLeft = p.x * v.scrollWidth - v.clientWidth / 2; v.scrollTop = p.y * v.scrollHeight - v.clientHeight / 2; }); }
+  function camBox(f) {
+    const p = pics[picKey()];
+    return `<div class="cam-box">${p ? `<div class="cam-view ${p.sharp ? 'sharp' : ''}" tabindex="0" aria-label="내 ${f.digit} 사진. 밀어서 움직일 수 있어요"><img src="${p.url}" alt="내가 찍은 ${esc(f.label)}" style="width:${p.z * 100}%"></div>
+      <div class="cam-ctl"><label>확대<input type="range" class="cam-zoom" min="1" max="6" step=".1" value="${p.z}"></label><button type="button" data-action="cam-sharp" aria-pressed="${!!p.sharp}">${p.sharp ? '원래대로' : '선 또렷하게'}</button></div>` : ''}
+      <label class="cam-pick">${icon('zoom')}${p ? '다시 찍기' : `내 ${f.digit} 찍어서 나란히 보기`}<input type="file" class="cam-file" accept="image/*" capture="environment"></label>
+      ${p ? '' : '<small>사진은 이 화면에서만 쓰고 어디에도 보내지 않아요. 눈으로만 봐도 괜찮아요.</small>'}<p class="form-error cam-err" role="alert" hidden></p></div>`;
+  }
+  const handPair = f => `<div class="hand-pair" role="img" aria-label="${esc(f.label)}">${['L', 'R'].map(h => `<span class="${h === f.hand ? 'on' : ''}">${handSvg(h, h === f.hand ? f.index : -1)}<small>${HANDS[h]}</small></span>`).join('')}</div>`;
+
   /* ---------- screens ---------- */
-  /* 홈: 사주 메뉴처럼 '알면 도움되는 것'을 먼저 보여 준다. 항목은 실제 풀이에 들어 있는 내용만 쓴다. */
-  let homeWho = 'self';
-  const VALUE_ITEMS = {
-    self: [
-      ['people', '평생 안 바뀌는 내 지문 풀이', '나랑 맞는 사람 · 돈 버는 방식 · 잘 풀리는 일', '일부 무료'],
-      ['heart', '나랑 찰떡인 사람은?', '연인·썸·배우자·친구 누구든 궁합 지수', '일부 무료'],
-      ['sun', '＋ 사주까지 합치면?', '2027년 나를 위한 운세 · 올해 나의 방향', '선택'],
-      ['report', '지금 일, 계속해도 될까?', '일하는 방식 · 관심 가져 볼 분야 TOP 3', '결제'],
-      ['link', '찰떡 별명끼리 소개팅', '곧 오픈 · 카톡 채널로 먼저 알려드려요', '예고']
-    ],
-    child: [
-      ['people', '우리 아이, 왜 그렇게 행동할까?', '아이 별명 · 빛나는 순간 · 힘들어하는 순간', '무료'],
-      ['heart', '아이와 덜 부딪히려면?', '엄마·아빠와 아이 궁합 · 맞춰가는 방법', '일부 무료'],
-      ['report', '우리 아이 강점이 살아나는 곳은?', '강점이 살아나는 분야 · 맞는 공부 방식', ''],
-      ['hand', '혼자 할 때 vs 함께할 때', '우리 아이가 더 잘하는 방식', ''],
-      ['sun', '아이가 지칠 때 어떻게 도와줄까?', '쉽게 지치는 순간과 도와주는 방법', '']
-    ]
-  };
+  /* v14: 첫 화면은 한마디 + 캐릭터 + 버튼 하나. 설명은 아래에 접어 둔다. 문구는 config.js C.hero */
   function home() {
     const sorted = [...DB.records].sort((a, b) => b.updatedAt - a.updatedAt);
     const active = sorted.find(r => !r.done && answeredCount(r) > 0);
     const latestDone = sorted.find(r => r.done);
     const resumeCard = (r, done) => `<button type="button" class="resume-card" data-action="open-record" data-id="${esc(r.id)}">
       <span class="resume-icon">${icon(done ? 'report' : 'hand')}</span>
-      <span class="resume-text"><strong>${done ? `${nim(r)}의 풀이 다시 보기` : '이어서 고르기'}</strong><small>${done ? fmtDateTime(r.updatedAt) : `${answeredCount(r)}개 고름`}</small></span>${icon('chevron')}</button>`;
-    const child = homeWho === 'child';
-    return `${topbar({ brand: true })}
-    <div class="page home home-v4">
+      <span class="resume-text"><strong>${done ? `${r.name || isChild(r) ? `${nim(r)}의` : '내'} 결과 다시 보기` : '이어서 고르기'}</strong><small>${done ? fmtDateTime(r.updatedAt) : `${answeredCount(r)}개 고름`}</small></span>${icon('chevron')}</button>`;
+    const H = C.hero || {};
+    return `<div class="home14">
+      <div class="h14-top">${brandPrint()}<span>핑거인사이트랩</span><button type="button" class="icon-button" data-action="help" aria-label="도움말">${icon('help')}</button></div>
       ${storageOK ? '' : '<div class="notice-box warn"><p>이 브라우저에서는 기기 저장을 쓸 수 없어요. 새로고침하면 선택이 사라질 수 있어요.</p></div>'}
       ${inviteBanner()}
-      <section class="hero">
-        <div class="hero-print" aria-hidden="true">${brandPrint()}</div>
-        <div class="who-tabs hero-who" role="tablist">${[['self', '나를 알아보기'], ['child', '우리 아이 알아보기']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${homeWho === k}" data-action="home-who" data-value="${k}">${l}</button>`).join('')}</div>
-        <p class="hero-eyebrow">FINGER INSIGHT LAB · 지문 성향 분석</p>
-        <h1 class="hero-title">${(C.hero && C.hero[child ? 'child' : 'adult'].title) || ''}</h1>
-        <p class="hero-lead">${esc((C.hero && C.hero[child ? 'child' : 'adult'].lead) || '')}</p>
-        <button type="button" class="btn primary hero-cta" data-action="start-intro">${DB.invite ? (DB.invite.m === 'friend' ? '내 별명 확인하고 비교하기' : '내 엄지 고르고 궁합 보기') : child ? '우리 아이 무료로 분석하기' : '무료로 분석 시작하기'}</button>
-        <p class="hero-time">${esc((C.hero && C.hero.time) || '')}</p>
-        ${C.proof ? `<p class="proof">${icon('check')}${esc(C.proof)}</p>` : ''}
-      </section>
-      <ol class="how3">
-        <li><b>1</b><span><strong>${child ? '아이 엄지 지문 확인' : '내 엄지 지문 확인'}</strong><small>내 손끝을 보고 가장 비슷한 모양 고르기</small></span></li>
-        <li><b>2</b><span><strong>생년월일 넣기</strong><small>사주·구성기학을 함께 계산</small></span></li>
-        <li><b>3</b><span><strong>무료 결과 보기</strong><small>지문 + 사주·별 미리보기</small></span></li>
-      </ol>
-      ${samplePreview(child)}
-      ${homeReviews()}
-      ${rolesBox(child, true)}
-      ${methodBox(child, true)}
-      <section class="value-box">
-        <h2>${child ? '우리 아이에 대해 이런 걸 알 수 있어요' : '이런 걸 알 수 있어요'}</h2>
-        <ul class="value-list">${VALUE_ITEMS[homeWho].map(([ic, title, sub, free]) => `<li>${icon(ic)}<span><strong>${title}</strong><small>${sub}</small></span>${free ? `<em class="free-tag">${free}</em>` : ''}</li>`).join('')}</ul>
-      </section>
+      <h1>${H.title || ''}</h1>
+      <p class="h14-lead">${esc(H.lead || '')}</p>
+      <div class="h14-crowd" aria-hidden="true">${(C.activeTypes || []).map(id => `<span>${charSvg(id, 0)}</span>`).join('')}</div>
+      <button type="button" class="btn primary h14-go" data-action="start-intro">${DB.invite ? (DB.invite.m === 'friend' ? '내 별명 확인하고 비교하기' : '내 엄지 고르고 궁합 보기') : esc(H.cta || '무료로 만나 보기')}</button>
       ${active ? resumeCard(active, false) : latestDone ? resumeCard(latestDone, true) : ''}
-      <p class="mini-points">엄지 2개 + 생년월일은 무료 · 사진 업로드 없음 · 처음이라면 2~3분</p>
-      ${DB.records.length ? '<div class="home-links"><button type="button" class="text-link" data-action="records">저장된 기록</button></div>' : ''}
-    </div>
-    ${dock({ primary: [DB.invite ? (DB.invite.m === 'friend' ? '내 별명 확인하고 비교하기' : '내 엄지 고르고 궁합 보기') : child ? '우리 아이 엄지 무료로 보기' : '내 지문 성향 분석 무료로 보기', 'start-intro'] })}`;
+      ${DB.records.length ? '<button type="button" class="text-link h14-link" data-action="records">저장된 기록</button>' : ''}
+      <details class="h14-more"><summary>어떤 검사인지 궁금해요</summary>${homeReviews()}${rolesBox(false, true)}${methodBox(false, true)}</details>
+    </div>`;
   }
   /* v12.49: 세 가지 분석의 역할 — 지문이 중심, 사주·구성기학은 생년월일로 보는 보조 관점 */
   function rolesBox(child, compact) {
@@ -544,20 +546,6 @@
     const body = `<ol class="mt-steps">${steps.map(([t, d], i) => `<li><b>${i + 1}</b><span><strong>${t}</strong><small>${d}</small></span></li>`).join('')}</ol>
       <p class="mt-note">지문 유형과 성향의 관계는 과학적으로 확립된 사실이 아니라, 핑거인사이트랩 분석 모델에 따른 해석이에요. ${child ? '아이를 이해하는' : '나를 이해하는'} 참고 자료로 활용해 주세요.</p>`;
     return compact ? `<details class="card method-box compact"><summary>이 분석은 어떻게 나오나요?</summary>${body}</details>` : `<section class="method-box"><h2>분석은 이렇게 진행돼요</h2>${body}</section>`;
-  }
-  /* 첫 화면 '결과는 이렇게 나와요' 예시 카드 (고정된 예시 값) */
-  function samplePreview(child) {
-    const a = type('relational'), b = type('stable'); if (!a || !b) return '';
-    const R = C.radar && (child ? C.radar.child : C.radar.adult); const ax = R ? R.axes.slice(0, 3) : [];
-    const PW = (C.radar && C.radar.posWeight) || { L1: 60, R1: 40 }, sa = R && R.scores[a.id], sb = R && R.scores[b.id];
-    const vals = ax.map((_, i) => (sa && sb ? Math.round((sa[i] * PW.L1 + sb[i] * PW.R1) / (PW.L1 + PW.R1)) : 0));
-    return `<section class="sample-card" aria-label="결과 예시">
-      <span class="sample-tag">결과 예시</span>
-      <p class="sample-k">${child ? '우리 아이 엄지 별명' : '나의 엄지 별명'}</p>
-      <strong class="sample-nick">${esc(nickOf(a, b))}</strong>
-      <p class="sample-line">겉으론 ${esc(a.outer || '')}, 속으론 ${esc(b.inner || '')}</p>
-      ${ax.length ? `<ul class="rd-list sample-bars">${ax.map((x, i) => `<li><div class="rd-row"><strong>${esc(x.label)}</strong><span class="rd-bar"><i style="width:${vals[i]}%"></i></span><b>${vals[i]}</b></div></li>`).join('')}</ul>` : ''}
-    </section>`;
   }
   /* v13.4: 잠긴 내용은 흐린 글자 대신 빈 줄 모양으로 — 유료 문장이 화면 코드에 그대로 남지 않게 한다 */
   const veil = t => `<span class="veil" aria-hidden="true" style="--vw:${Math.max(4, Math.min(13, Math.round(String(t || '').length / 2.6)))}em"></span>`;
@@ -580,7 +568,7 @@
       <section class="guide-card">
         <span class="guide-icon">${icon('sun')}</span>
         <div><h2>밝은 곳에서 손끝 보기</h2>
-        <p>눈으로 봐도 되고, 선이 잘 안 보이면 휴대폰 카메라 화면을 확대해서 비춰 보세요. 카메라는 크게 보는 용도일 뿐, 사진을 찍거나 올릴 필요는 없어요.</p></div>
+        <p>눈으로 봐도 되고, 선이 잘 안 보이면 엄지를 찍어서 확대해 보세요. 사진은 이 화면에서만 쓰고 어디에도 보내지 않아요.</p></div>
       </section>
       <section class="guide-card">
         <span class="guide-icon">${icon('delta')}</span>
@@ -633,18 +621,15 @@
     }).join('')}</div><small>${HANDS[h]}</small></div>`).join('')}</div>`;
   }
 
-  function typeOption(t, chosen) {
-    const selected = chosen === t.id;
-    const photo = t.photo ? `<span class="ref-frame photo"><img src="${esc(t.photo)}" alt="실제 지문 예시" loading="lazy" width="260" height="300"></span>` : '';
-    return `<article class="type-option easy ${selected ? 'selected' : ''}" style="--g:${group(t.group).color}">${selected ? '<span class="pick-done" role="status">✓ 선택 완료 · 다음 손가락으로 넘어가요</span>' : ''}
+  function typeOption(t, chosen, f) {
+    const selected = chosen === t.id, [name, desc] = optText(t, f), sides = t.group === 'loop' ? sideWords(f) : null;
+    return `<article class="opt14 ${selected ? 'selected' : ''}">
       <button type="button" class="type-pick" data-action="pick" data-value="${esc(t.id)}" aria-pressed="${selected}">
-        <span class="ref-pair ${photo ? '' : 'single'}"><span class="ref-frame ${t.imageCrop ? 'crop' : ''}"><img src="${esc(t.imageCrop || t.image)}" alt="${esc(t.easy || '세부 모양')} 그림" loading="lazy" width="480" height="480"></span>${photo}</span>
-        <span class="type-text">
-          <span class="type-desc">${esc(t.easy || t.description)}</span>
-          <span class="type-name"><span>${selected ? '고른 모양' : '이 모양이에요'}</span><span class="check-dot">${icon('check')}</span></span>
-        </span>
+        ${printPic(t, f.hand, `${name} 실제 지문 예시`)}
+        ${sides ? `<span class="opt-side"><span>${sides[0]}</span><span>${sides[1]}</span></span>` : ''}
+        <strong>${selected ? icon('check') : ''}${esc(name)}</strong><small>${esc(desc)}</small>
       </button>
-      <button type="button" class="type-zoom" data-action="zoom-type" data-value="${esc(t.id)}" aria-label="${esc(t.easy || '이 모양')} 크게 보기">${icon('zoom')}</button>
+      <button type="button" class="type-zoom" data-action="zoom-type" data-value="${esc(t.id)}" data-hand="${f.hand}" aria-label="${esc(name)} 크게 보기">${icon('zoom')}</button>
     </article>`;
   }
 
@@ -660,44 +645,34 @@
       <ul class="pst-get">${N.get.map(x => `<li>${icon('check')}<span>${esc(x)}</span></li>`).join('')}</ul>` : ''}
     </div>`;
   }
-  /* v12.54: 지문 고르기는 2단계 — ① 큰 모양 ② 세부 모양 */
-  function pickSteps(at, full) {
-    return `<div class="pick-steps-wrap"><ol class="pick-steps"><li class="${at === 1 ? 'cur' : 'done'}"><b>${at === 1 ? 1 : '✓'}</b>큰 모양 고르기</li><li class="${at === 2 ? 'cur' : ''}"><b>2</b>세부 모양 고르기</li></ol>${full ? '<p class="pick-guide">먼저 큰 지문 모양을 선택한 뒤, 다음 화면에서 내 지문과 가장 비슷한 세부 모양을 골라 주세요.</p>' : ''}</div>`;
-  }
-  /* v12.55: 비슷한 세부 모양 비교 — 그림과 실제 지문 사진을 크게 나란히, 차이를 한 줄로 */
-  async function compareTypes(gid) {
-    const list = typesOf(gid); if (list.length < 2) return;
-    const v = await dialog('세부 모양 나란히 비교', `<p class="muted-text">내 손끝과 가장 비슷한 쪽을 눌러 고르세요.</p><div class="cmp-grid">${list.map(t => `<button type="button" class="cmp-item" data-sheet-action="${esc(t.id)}">
-        <span class="cmp-imgs"><img src="${esc(t.imageCrop || t.image)}" alt="" loading="lazy">${t.photo ? `<img src="${esc(t.photo)}" alt="실제 지문" loading="lazy">` : ''}</span>
-        <strong>${esc(t.easy || '세부 모양')}</strong><small>${esc(t.description || '')}</small></button>`).join('')}</div>`, [{ label: '닫기', value: false }], { wide: true, onAction: (k, finish) => finish(k) });
-    if (v && type(v)) choose(v);
-  }
   function finger() {
     const r = rec(), f = FINGERS[UI.step], v = r.fingers[f.key], t = type(v);
     const g = UI.stage === 'type' ? group(UI.group) : null;
     const prevIdx = prevStepIn(r, UI.step), prev = prevIdx != null ? FINGERS[prevIdx] : null;
     const plan = planOf(r), pos = plan.indexOf(UI.step), flow = isFlow(r);
     const prevType = prev ? type(r.fingers[prev.key]) : null;
-    const thumbSide = f.hand === 'L' ? '왼쪽' : '오른쪽', otherSide = f.hand === 'L' ? '오른쪽' : '왼쪽';
     const paidIdx = flow && (f.key === 'L2' || f.key === 'R2') && has(r, 'report');
-    const groups = `${paidIdx ? paidStepBox(r, f) : ''}${pickSteps(1, false)}<div class="pick-head"><h2>내 ${f.digit} 무늬는 어떤 모양에 가까워요?</h2><button type="button" class="text-link" data-action="help">고르는 법</button></div>
-      <div class="easy-groups">${C.patternGroups.filter(gr => gr.id !== 'other' && typesOf(gr.id).length).map(gr => `<button type="button" class="easy-group ${t && t.group === gr.id ? 'has-choice' : ''}" data-action="pick-group" data-value="${gr.id}" style="--g:${gr.color}">
-        <span class="group-cover">${groupCover(gr)}</span>
-        <span class="eg-text"><strong>${esc(gr.easyName || gr.name)}</strong><small>${esc(gr.easySub || gr.subtitle)}</small>${t && t.group === gr.id ? `<span class="chosen-tag">${icon('check')}고른 모양 있음</span>` : ''}</span>${icon('chevron')}
-      </button>`).join('')}</div>
+    const unsure = !!(r.unsure || {})[f.key];
+    const unsureBox = !flow ? '' : unsure ? '<div class="note14" role="status"><b>괜찮아요.</b> 제일 가까운 걸 골라 주세요. 결과에 ‘확인이 필요해요’라고 같이 적어 둘게요.</div>' : '<button type="button" class="text-link unsure14" data-action="unsure">닮은 게 없어요</button>';
+    const groups = `${paidIdx ? paidStepBox(r, f) : ''}${camBox(f)}
+      <h2 class="ask14">가운데가 어떻게 생겼어요?</h2>${markKey()}
+      <div class="grp14">${C.patternGroups.filter(gr => gr.id !== 'other' && typesOf(gr.id).length).map(gr => { const G = GD.group[gr.id] || {}, cv = type(G.cover); return `<button type="button" class="${t && t.group === gr.id ? 'has-choice' : ''}" data-action="pick-group" data-value="${gr.id}">
+        ${cv ? printPic(cv, f.hand, `${G.name} 실제 지문 예시`) : groupCover(gr)}
+        <span><strong>${esc(G.name || gr.easyName || gr.name)}</strong><small>${esc(G.desc || gr.easySub || '')}</small>${t && t.group === gr.id ? `<em class="chosen-tag">${icon('check')}고른 모양 있음</em>` : ''}</span></button>`; }).join('')}</div>
       ${typesOf('other').length ? `<button type="button" class="other-link" data-action="pick-group" data-value="other">${esc(group('other').easyName || '기타')}<small>${esc(group('other').easySub || '')}</small></button>` : ''}
-      ${C.cameraTip ? `<details class="cam-tip"${pos === 0 && flow ? '' : ''}><summary>${icon('zoom')}<b>잘 안 보이면? ${esc(C.cameraTip.title)}</b></summary><ul>${C.cameraTip.lines.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
-      ${flow && pos === 0 && !paidIdx ? `<p class="cam-safe">${icon('check')}사진은 찍거나 올리지 않아요. 눈으로 보고 고르기만 하면 돼요.</p>` : ''}`;
-    // 큰 모양을 누르면 아래에서 올라오는 창 — 상세 모양을 누르면 자동으로 다음 손가락으로 넘어간다
+      ${unsureBox}`;
+    // 큰 모양을 누르면 아래에서 올라오는 창 — 세부 모양을 누르면 잠시 뒤 다음 손가락으로 넘어간다
     const sheet = g ? `<div class="pick-backdrop" data-action="regroup" aria-hidden="true"></div>
-      <section class="pick-sheet" role="dialog" aria-modal="true" aria-label="${esc(g.easyName || g.name)} 상세 모양 고르기" style="--g:${g.color}">
+      <section class="pick-sheet s14" role="dialog" aria-modal="true" aria-label="${esc((GD.group[g.id] || {}).name || g.name)} 세부 모양 고르기">
         <div class="pick-grip" aria-hidden="true"></div>
-        <div class="pick-head"><div><small>${HANDS[f.hand]} ${f.digit} · ${esc(g.easyName || g.name)}</small><h2>내 ${f.digit} 무늬와 제일 닮은 걸 눌러 주세요</h2>${pickSteps(2, false)}</div>
+        <div class="pick-head"><h2><small>${esc(f.label)}</small>이 중에 제일 닮은 건요?</h2>
           <button type="button" class="icon-button" data-action="regroup" aria-label="큰 모양 다시 고르기">${icon('close')}</button></div>
-        <p class="easy-hint">${flow ? '두 개가 비슷해 보이면 가장 가까운 걸 골라 주세요. 결과에서 언제든 다시 고를 수 있어요. ' : ''}${esc(g.easyHint || g.hint)}${g.id === 'loop' ? ` 지금은 <b>${HANDS[f.hand]}</b>이라 엄지는 ${thumbSide}, 약지는 ${otherSide}이에요.` : ''}</p>
-        <div class="type-list easy-list">${typesOf(g.id).map(x => typeOption(x, v)).join('')}</div>
-        ${typesOf(g.id).length > 1 ? `<button type="button" class="btn secondary cmp-btn" data-action="compare-types" data-value="${esc(g.id)}">${icon('copy')}헷갈리면 크게 나란히 비교하기</button>` : ''}
-        <p class="pick-fix">고르면 잠시 뒤 다음 손가락으로 넘어가요. 잘못 골랐다면 '이전'을 눌러 언제든 고칠 수 있어요.</p>
+        ${pics[picKey()] ? camBox(f) : ''}
+        ${markKey(g.id === 'loop')}
+        <div class="grid14">${typesOf(g.id).map(x => typeOption(x, v, f)).join('')}</div>
+        ${t && t.group === g.id ? `<p class="picked14" role="status">${icon('check')}골랐어요. 잠시 뒤 넘어가요.</p>` : ''}
+        ${unsureBox}
+        <button type="button" class="text-link unsure14" data-action="regroup">큰 모양 다시 고르기</button>
       </section>` : '';
     const sameBtn = !flow && prevType ? `<button type="button" class="same-button ${v === prevType.id ? 'on' : ''}" data-action="same" aria-pressed="${v === prevType.id}">${icon('copy')}<span><strong>앞 손가락과 같아요</strong><small>${esc(prev.label)}의 <b>${esc(prevType.name)}</b>을 복사</small></span></button>` : '';
     const unknownBtn = flow ? '' : `<button type="button" class="unknown-button ${v === UNKNOWN ? 'on' : ''}" data-action="pick" data-value="${UNKNOWN}" aria-pressed="${v === UNKNOWN}">${icon('question')}<span><strong>잘 모르겠어요 · 나중에 다시 보기</strong><small>${v === UNKNOWN ? '미확인으로 표시했어요.' : '특정 유형으로 정하지 않고 미확인으로 남겨요.'}</small></span><span class="check-dot">${icon('check')}</span></button>`;
@@ -705,23 +680,16 @@
     const sub = r.plan === 'four' ? (left ? `${left}개 남음` : '마지막') : pos >= 0 && plan.length > 1 ? `${pos + 1} / ${plan.length}` : '';
     const role = flow && ROLE_OF[f.key];
     const ok = !!t || (v === UNKNOWN && r.plan === 'full');
-    return `${topbar({ title: flow ? `${nim(r)}의 ${f.digit}` : f.label, sub })}
+    return `${topbar({ title: flow ? (paidIdx ? '검지 확인' : isChild(r) ? '아이 엄지 보기' : '내 엄지 보기') : f.label, sub })}
     <div class="page finger-page easy">
       ${flow ? '' : progressTrack(r)}
       ${!flow && UI.step === 5 && !UI.editing ? '<p class="switch-banner" role="status">손이 바뀌었어요. 이제 <b>오른손</b>을 살펴봐요.</p>' : ''}
-      <div class="finger-id compact">
-        ${handSvg(f.hand, f.index)}
-        <div>
-          ${role ? `<span class="role-chip">${role}</span>` : ''}
-          <h1>${HANDS[f.hand]} <span class="accent">${f.digit}</span></h1>
-          <p><b>본인의 ${HANDS[f.hand]} ${f.digit} 지문을 확인해 주세요.</b> 손바닥을 위로 하고 ${f.digit} 끝을 보면 돼요.</p>
-        </div>
-      </div>
+      <div class="fid14">${handPair(f)}<div>${paidIdx && role ? `<span class="role-chip">${role}</span>` : ''}<h1>${HANDS[f.hand]} ${f.digit}</h1><p>손바닥 쪽에서 본 방향이에요.</p></div></div>
       ${groups}
       ${sameBtn || unknownBtn ? `<div class="extra-choices">${sameBtn}${unknownBtn}</div>` : ''}
     </div>
     ${sheet}
-    ${dock({ primary: [UI.editing ? '이 선택으로 돌아가기' : '다음', 'next'], secondary: !UI.editing && prev ? ['이전', 'prev'] : null, status: t ? `<b>${esc(group(t.group).easyName || group(t.group).name)}</b> 중 하나를 골랐어요` : '큰 모양을 먼저 눌러 주세요', disabled: !ok })}`;
+    ${ok || !flow || UI.editing ? dock({ primary: [UI.editing ? '이 선택으로 돌아가기' : flow && f.key === 'L1' ? '다음은 오른손' : flow && f.key === 'R1' ? '결과 보기' : '다음', 'next'], secondary: !UI.editing && prev ? ['이전', 'prev'] : null, status: t ? `<b>${esc(optText(t, f)[0])}</b> 모양을 골랐어요` : '닮은 모양을 눌러 주세요', disabled: !ok }) : ''}`;
   }
   function canAdvance() {
     const r = rec(); if (!r) return false;
@@ -732,10 +700,10 @@
   function fingerMap(r, mode) {
     return `<div class="finger-map-wrap">${['L', 'R'].map(h => `<div class="map-hand"><div class="map-hand-head">${handSvg(h, -1, 'mini')}<span>${HANDS[h]}</span></div><div class="finger-map">${FINGERS.filter(f => f.hand === h).map(f => {
       const v = r.fingers[f.key], t = type(v), step = FINGERS.indexOf(f);
-      const inner = `<small>${f.digit}</small><span class="map-img ${t ? '' : 'empty'}" style="--g:${t ? group(t.group).color : UNKNOWN_COLOR}">${t ? `<img src="${esc(t.image)}" alt="" loading="lazy" width="480" height="560">` : '?'}</span><strong>${t ? esc(t.name) : '미확인'}</strong>`;
+      const inner = `<small>${f.digit}</small><span class="map-img ${t ? '' : 'empty'}" style="--g:${t ? group(t.group).color : UNKNOWN_COLOR}">${t ? diaImg(t, f.hand) : '?'}</span><strong>${t ? esc(t.name) : '미확인'}</strong>`;
       const label = `${f.label}: ${t ? `${t.name}, ${group(t.group).name}` : '미확인'}`;
       if (mode === 'edit') return `<button type="button" class="map-cell ${t ? '' : 'is-unknown'}" data-action="edit" data-step="${step}" aria-label="${esc(label)}. 눌러서 다시 고르기">${inner}</button>`;
-      if (mode === 'view' && t) return `<button type="button" class="map-cell" data-action="zoom-type" data-value="${esc(t.id)}" data-readonly="1" aria-label="${esc(label)}. 비교 이미지 크게 보기">${inner}</button>`;
+      if (mode === 'view' && t) return `<button type="button" class="map-cell" data-action="zoom-type" data-value="${esc(t.id)}" data-hand="${f.hand}" data-readonly="1" aria-label="${esc(label)}. 비교 이미지 크게 보기">${inner}</button>`;
       return `<div class="map-cell ${t ? '' : 'is-unknown'}" role="group" aria-label="${esc(label)}">${inner}</div>`;
     }).join('')}</div></div>`).join('')}</div>`;
   }
@@ -833,7 +801,7 @@
     const a = rec(), b = rec(UI.compareId);
     const both = FINGERS.filter(f => type(a.fingers[f.key]) && type(b.fingers[f.key]));
     const same = both.filter(f => a.fingers[f.key] === b.fingers[f.key]);
-    const cell = (r, f) => { const t = type(r.fingers[f.key]); return `<span class="cmp-cell ${t ? '' : 'is-unknown'}"><span class="map-img ${t ? '' : 'empty'}" style="--g:${t ? group(t.group).color : UNKNOWN_COLOR}">${t ? `<img src="${esc(t.image)}" alt="" loading="lazy" width="480" height="560">` : '?'}</span><strong>${t ? esc(t.name) : '미확인'}</strong></span>`; };
+    const cell = (r, f) => { const t = type(r.fingers[f.key]); return `<span class="cmp-cell ${t ? '' : 'is-unknown'}"><span class="map-img ${t ? '' : 'empty'}" style="--g:${t ? group(t.group).color : UNKNOWN_COLOR}">${t ? diaImg(t, f.hand) : '?'}</span><strong>${t ? esc(t.name) : '미확인'}</strong></span>`; };
     return `${topbar({ title: '나란히 보기' })}
     <div class="page">
       <p class="eyebrow">두 기록 비교</p>
@@ -964,7 +932,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
         <ol class="slot-grid">${rs.slots.map(s => `<li class="${s.slot === 'core' ? 'core' : ''}" style="--g:${group(s.t.group).color}">
           <small class="slot-role">${esc(s.role)}</small>
           <span class="slot-label">${esc(s.f.label)}</span>
-          <button type="button" class="map-img" data-action="zoom-type" data-value="${esc(s.t.id)}" data-readonly="1" aria-label="${esc(s.f.label)} ${esc(s.t.name)} 크게 보기"><img src="${esc(s.t.image)}" alt="" loading="lazy" width="480" height="560"></button>
+          <button type="button" class="map-img" data-action="zoom-type" data-value="${esc(s.t.id)}" data-hand="${s.f.hand}" data-readonly="1" aria-label="${esc(s.f.label)} ${esc(s.t.name)} 크게 보기">${diaImg(s.t, s.f.hand)}</button>
           <strong>${esc(s.t.name)}</strong>
         </li>`).join('')}</ol>
         <h3 class="sub-head">감성 · 이성 비중</h3>
@@ -1029,38 +997,44 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     return y >= 1920 && dt <= new Date() && dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
   }
 
-  /* ---------- 1. 이름·생년월일 ---------- */
+  /* ---------- 1. 누구 엄지인지 → 찍는 법 (v14: 이름·생년월일은 여기서 묻지 않아요) ---------- */
   function intro() {
-    return `${topbar({ title: '시작하기' })}
-    <div class="page">
-      <p class="eyebrow">무료 분석 시작</p>
-      <h1>누구를<br>분석해 볼까요?</h1>
-      <form class="lead-form" id="intro-form" novalidate>
-        <fieldset class="field"><legend>대상</legend><div class="seg">${[['self', '나'], ['child', '우리 아이']].map(([v, l], i) => `<label><input type="radio" name="who" value="${v}" ${v === homeWho ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>
-        <label class="field"><span>${homeWho === 'child' ? '아이 별명' : '별명'} <small>(이름 대신 별명도 괜찮아요)</small></span><input name="name" type="text" autocomplete="nickname" maxlength="10" required placeholder="${homeWho === 'child' ? '예) 콩이' : '예) 가람'}"></label>
-        ${birthField(homeWho === 'child' ? '아이 생년월일' : '생년월일', true, '지문으로는 타고난 성향을, 생년월일로는 사주와 \'나의 별(구성기학)\'을 봐요. 무료 결과에서 세 가지가 어떻게 연결되는지 함께 보여 드려요.')}
-        ${birthExtra()}
-        <label class="check"><input name="agree" type="checkbox" required><span>${homeWho === 'child' ? '보호자로서 아이의 별명·생년월일 수집·이용에 동의' : '풀이를 위한 별명·생년월일 수집·이용 동의'} <b class="req">(필수)</b> <button type="button" class="text-link inline" data-action="show-consent" data-value="agree">보기</button></span></label>
-        <p class="form-error" role="alert" hidden></p>
-      </form>
-      ${homeWho === 'child' ? '<div class="notice-box kid-note"><p><b>보호자가 함께 진행해 주세요.</b> 아이를 판단하는 결과가 아니라, 아이를 이해하고 대화를 시작하는 참고 자료예요. 아이 사진이나 연락처는 받지 않아요.</p></div>' : ''}
-      <p class="fine-print">${icon('check')}본인의 손끝 지문을 직접 확인한 후, 화면에 제시된 지문 모양 중 가장 비슷한 유형을 선택해 주세요. 사진을 업로드할 필요는 없어요.<br>${icon('check')}전화번호는 받지 않아요. 결과는 이 휴대폰에 저장돼요.${leadReady() ? '<br>' + icon('check') + '적어 주신 별명·생년월일과 고른 모양은 풀이와 상담 안내를 위해 핑거인사이트랩에 전달돼요.' : ''}</p>
-    </div>
-    ${dock({ primary: ['지문 고르러 가기', 'intro-next'] })}`;
+    return `${topbar({ title: '' })}
+    <div class="page p14">
+      <h1>누구 엄지를 볼까요?</h1>
+      <div class="who14">
+        <button type="button" data-action="who" data-value="self" style="background:#FBE3DD"><span class="w14-art">${charSvg('passionate', 1)}</span><span><strong>나</strong>내 엄지 보기</span></button>
+        <button type="button" data-action="who" data-value="child" style="background:#E0F1E8"><span class="w14-art duo">${charSvg('relational', 0)}${charSvg('perfection', 0)}</span><span><strong>우리 아이</strong>아이 엄지 보기</span></button>
+      </div>
+    </div>`;
   }
-  function introNext() {
-    const form = document.getElementById('intro-form'); if (!form) return;
-    const fd = new FormData(form), err = form.querySelector('.form-error');
-    const name = String(fd.get('name') || '').trim(), { birth, cal, btime, gender, place } = readBirth(fd);
-    const fail = (msg, sel) => { err.textContent = msg; err.hidden = false; form.querySelector(sel)?.focus(); };
-    if (!name) return fail('별명을 적어 주세요.', '[name="name"]');
-    if (!birth) return fail('태어난 해 · 월 · 일을 골라 주세요. 사주와 구성기학을 함께 보려면 꼭 필요해요.', '[name="by"]');
-    { const bad = checkBirth(birth, cal, btime); if (bad) return fail(bad, '[name="by"]'); }
-    if (!fd.get('agree')) return fail('동의에 체크해 주세요.', '[name="agree"]');
-    const r = newRecord(fd.get('who') === 'child' ? 'child' : 'self', {}, false, 'two', { name, birth: birth || '', cal: birth ? cal : 's', btime: birth ? btime : '', gender: birth ? gender : '', place: birth && btime ? place : '' });
-    r.guest = !!DB.invite; r.inv = DB.invite ? { ...DB.invite } : null; r.invBound = true;
-    DB.invite = null;   // 초대는 이 기록에 묶였으니 비운다
-    DB.records.push(r);
+  const HOW_ART = `<svg viewBox="0 0 390 210" role="img" aria-label="밝은 곳에서 휴대폰으로 엄지 끝을 가까이 찍는 그림"><rect width="390" height="210" fill="#FFD45E"/><circle cx="58" cy="52" r="24" fill="#FFF4D2"/><path d="M58 14V4M58 100V90M20 52H10M106 52H96M31 25L24 18M85 25L92 18M31 79L24 86M85 79L92 86" stroke="#FFF4D2" stroke-width="7" stroke-linecap="round"/><path d="M66 210C68 164 84 118 120 114C158 112 172 156 170 210Z" fill="#F6C9A8" stroke="#40343A" stroke-width="4"/><g fill="none" stroke="#C98F6C" stroke-width="3.5" stroke-linecap="round"><path d="M96 160C100 134 140 134 144 160M106 164C108 148 132 148 134 164M88 172C88 118 152 118 152 172M116 168C118 160 124 160 125 168"/></g><path d="M178 128L214 92M168 112L208 70" stroke="#40343A" stroke-width="3" stroke-dasharray="3 8" stroke-linecap="round"/><g transform="rotate(8 290 104)"><rect x="224" y="10" width="124" height="192" rx="20" fill="#40343A"/><rect x="233" y="22" width="106" height="168" rx="11" fill="#F6C9A8"/><g fill="none" stroke="#A8694A" stroke-width="5" stroke-linecap="round"><path d="M250 142C246 58 326 58 322 142M263 146C262 78 310 78 309 146M275 148C276 98 296 98 296 148M286 146V120"/></g><rect x="262" y="164" width="48" height="19" rx="9.5" fill="#40343A"/><text x="286" y="178" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">2배</text></g></svg>`;
+  function how() {
+    const child = UI.pendingSubject === 'child', eg = (type('emotional') || {}).photo || '';
+    const shot = (cls, label) => `<div class="${cls}"><span class="shot"><img class="mir" src="${esc(eg)}" alt=""></span><b>${label}</b></div>`;
+    return `${topbar({ title: '' })}
+    <div class="page p14">
+      <h1>${child ? '아이 엄지를' : '엄지를'} 찍어서<br>확대해 보세요</h1>
+      <div class="how-art">${HOW_ART}</div>
+      <ul class="tips14"><li>밝은 곳에서 손끝이 위로 가게 찍어요.</li><li>뒷면 카메라로 2배 확대해요. 셀카 카메라는 좌우가 바뀔 수 있어요.</li><li>선이 흐리면 플래시를 켜 보세요.</li></ul>
+      <div class="eg14">${shot('ok', '선이 또렷해요')}${shot('blur', '흔들렸어요')}${shot('dark', '어두워요')}</div>
+      ${child ? '<p class="note14"><b>보호자가 함께 봐 주세요.</b> 아이를 판단하는 결과가 아니라, 아이를 이해하는 데 참고하는 자료예요.</p>' : ''}
+      <p class="fine-print">결과는 이 휴대폰에 저장돼요.${leadReady() ? ' 고른 모양은 이름 없이 핑거인사이트랩에 전달돼요.' : ''}</p>
+    </div>
+    ${dock({ primary: ['왼손 엄지부터 볼게요', 'how-next'] })}`;
+  }
+  function startFlow() {
+    const subject = UI.pendingSubject === 'child' ? 'child' : 'self';
+    /* 뒤로 갔다가 다시 시작하면, 아직 아무것도 안 고른 기록을 그대로 쓴다 (초대도 유지) */
+    let r = DB.records.find(x => x.plan === 'two' && !x.done && answeredCount(x) === 0);
+    if (r) r.subject = subject;
+    else {
+      r = newRecord(subject, {}, false, 'two');
+      r.guest = !!DB.invite; r.inv = DB.invite ? { ...DB.invite } : null; r.invBound = true;
+      DB.invite = null;   // 초대는 이 기록에 묶였으니 비운다
+      DB.records.push(r);
+    }
+    track('start', { who: subject });
     go({ screen: 'finger', recordId: r.id, step: PLANS.two[0], editing: false, stage: 'group', group: null });
   }
 
@@ -1068,15 +1042,10 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   let analyzeTimer = null;
   function analyzing() {
     const r = rec();
-    return `<div class="page analyzing" role="status">
-      <div class="scan">${brandPrint()}<i></i></div>
-      <h1>${nim(r)}의 엄지를<br>풀어보는 중…</h1>
-      <ol class="scan-steps">
-        <li>보여지는 나 · 왼손 엄지</li>
-        <li>타고난 나 · 오른손 엄지</li>
-        <li>평생 기질 정리</li>
-        <li>사주 · 구성기학 함께 계산</li>
-      </ol>
+    return `<div class="page analyzing an14" role="status">
+      <div class="an14-row" aria-hidden="true">${[r.fingers.L1, 'passionate', r.fingers.R1].map((id, i) => `<span>${charSvg(type(id) ? id : 'stable', i === 1 ? 1 : 0)}</span>`).join('')}</div>
+      <h1>${isChild(r) ? '우리 아이' : '내'} 엄지에<br>누가 살고 있을까?</h1>
+      <p class="lead">왼손과 오른손을 함께 보고 있어요</p>
     </div>`;
   }
   function scheduleAnalyzing() {
@@ -1087,9 +1056,10 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       const r = rec(); if (!r) return;
       if (!r.done) {
         r.done = true; r.updatedAt = Date.now();
-        postLead({ kind: 'selfcheck', algo: C.algoVersion || '', rid: r.id, name: r.name, birth: r.birth, cal: r.cal || 's', btime: r.btime || '', who: r.subject === 'child' ? '아이' : '본인', agreePrivacy: true,
-          fingers: fingerPayload(r), nick: nickOf(type(r.fingers.L1), type(r.fingers.R1)), ref: DB.ref || '', invitedBy: inviteInfo(r), submittedAt: new Date().toISOString() }).catch(() => {});
+        postLead({ kind: 'selfcheck', algo: C.algoVersion || '', rid: r.id, who: r.subject === 'child' ? '아이' : '본인', agreePrivacy: false,   // v14: 아직 이름·생년월일도 동의도 받지 않은 때라 고른 모양만 보낸다
+          fingers: fingerPayload(r), nick: nickOf(type(r.fingers.L1), type(r.fingers.R1)), ref: DB.ref || '', submittedAt: new Date().toISOString() }).catch(() => {});
       }
+      clearPics();
       go({ screen: 'report' }, { replace: true });
     }, 2800);
   }
@@ -1138,9 +1108,9 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       : `${nimJ(r, '은', '는')} 겉은 <span class="accent">${esc(a.name)}</span>,<br>속은 <span class="accent">${esc(b.name)}</span>`;
   }
   function faceCards(a, b) {
-    return `<div class="face-pair">${[['보여지는 나', '왼손 엄지', a], ['타고난 나', '오른손 엄지', b]].map(([role, f, t]) => `<button type="button" class="face" data-action="zoom-type" data-value="${esc(t.id)}" data-readonly="1" style="--g:${group(t.group).color}">
+    return `<div class="face-pair">${[['보여지는 나', '왼손 엄지', a, 'L'], ['타고난 나', '오른손 엄지', b, 'R']].map(([role, f, t, hand]) => `<button type="button" class="face" data-action="zoom-type" data-value="${esc(t.id)}" data-hand="${hand}" data-readonly="1" style="--g:${group(t.group).color}">
         <small>${role}<em>${f}</em></small>
-        <span class="top-img"><img src="${esc(t.image)}" alt="" width="480" height="560"></span>
+        <span class="top-img">${diaImg(t, hand)}</span>
         <strong>${esc(t.name)}</strong>${t.tagline ? `<span class="face-tag">${esc(t.tagline)}</span>` : ''}
       </button>`).join('')}</div>`;
   }
@@ -1374,13 +1344,11 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   }
   function nickHero(r, a, b) {
     return `<section class="nick-hero">
-      <p class="nh-eyebrow">${nim(r)}의 엄지 별명은</p>
+      <p class="nh-eyebrow">${r.name ? `${nim(r)}의` : isChild(r) ? '우리 아이' : '내'} 엄지에 사는 캐릭터</p>
       <p class="nh-name">${esc(nickOf(a, b))}</p>
       ${tagsOf(a, b, r).length ? `<p class="nh-tags">${tagsOf(a, b, r).map(x => `<span>${esc(x)}</span>`).join('')}</p>` : ''}
-      <div class="nh-pair">
-        <button type="button" data-action="zoom-type" data-value="${esc(a.id)}" data-readonly="1" style="--g:${group(a.group).color}"><span class="top-img"><img src="${esc(a.image)}" alt="" width="480" height="560"></span><span><small>겉 · 왼손 엄지</small><b>${esc(a.name)}</b></span></button>
-        <button type="button" data-action="zoom-type" data-value="${esc(b.id)}" data-readonly="1" style="--g:${group(b.group).color}"><span class="top-img"><img src="${esc(b.image)}" alt="" width="480" height="560"></span><span><small>속 · 오른손 엄지</small><b>${esc(b.name)}</b></span></button>
-      </div>
+      <div class="nh-chars ${a.id === b.id ? 'one' : ''}">${(a.id === b.id ? [[a, 'L', '양손 모두', 1]] : [[a, 'L', '왼손', 1], [b, 'R', '오른손', 2]]).map(([t, h, lab, m]) => `<button type="button" data-action="zoom-type" data-value="${esc(t.id)}" data-hand="${h}" data-readonly="1" aria-label="${lab} ${esc(t.name)} 지문 크게 보기">${charSvg(t.id, m)}<b>${esc(charName(t.id) || t.name)}</b><small>${lab} · ${esc(t.name)}</small></button>`).join('')}</div>
+      ${['L1', 'R1'].some(k => (r.unsure || {})[k]) ? `<p class="note14">${['L1', 'R1'].filter(k => r.unsure[k]).map(k => HANDS[k[0]]).join('·')}은 제일 가까운 모양으로 봤어요. 정확한 유형은 전문가 확인이 필요해요.</p>` : ''}
       <p class="nh-line">“${esc(comboLine(a, b))}”</p>
       ${signatureBox(r)}
       <div class="nh-share"><button type="button" class="btn nh-btn" data-action="save-quick">${icon('share')}${isChild(r) ? '우리 아이 카드 저장·공유' : '조합 카드 공유'}</button>${isChild(r) ? '' : `<button type="button" class="btn nh-btn ghost" data-action="tab-compat">${icon('heart')}친구랑 궁합 보기</button>`}</div>
@@ -1495,7 +1463,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     const line = (txt, k) => (open || k === 0 ? esc(txt) : `${esc(cut(txt))} ${veil(String(txt).slice(cut(txt).length))}`);
     return `<section class="hidden-card ${open ? 'open' : ''}">
       <p class="hc-eyebrow">${icon('check')}지문은 평생 안 바뀌어요 · 한 번 알면 평생 써요</p>
-      <h2>${isChild(r) ? '우리 아이 사용설명서' : `${nim(r)}의 내 사용설명서`}</h2>
+      <h2>${isChild(r) ? '우리 아이 사용설명서' : r.name ? `${nim(r)}의 사용설명서` : '내 사용설명서'}</h2>
       <ul class="punch-list">${rows.map(([e, k, txt], i) => `<li><span class="pe" aria-hidden="true">${e}</span><div><small>${k}</small><p>${line(txt, i)}</p></div></li>`).join('')}</ul>
       ${open ? '' : `<button type="button" class="btn kakao" data-action="channel-unlock"><span class="kk" aria-hidden="true">TALK</span>${esc((C.kakao && C.kakao.unlockLabel) || '카톡 채널 추가하고 보기')}</button>
       <p class="unlock-note">나머지 ${rows.length - 1}개 + 타고난 지수 점수 전부 <b>무료</b></p>`}
@@ -1564,8 +1532,8 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   /* 생년월일 확인: 양력은 실제 날짜, 음력은 달력에 있는 날짜인지(윤달은 그해 윤달이 맞는지)까지 */
   function checkBirth(birth, cal, btime) {
     if (!birth) return '';
-    if (!/^\d{8}$/.test(birth)) return '생년월일 8자리를 확인해 주세요. 예) 19950315';
-    if (cal === 's' && !validBirth(birth)) return '생년월일 8자리를 확인해 주세요. 예) 19950315';
+    if (!/^\d{8}$/.test(birth)) return '태어난 날짜를 다시 확인해 주세요.';
+    if (cal === 's' && !validBirth(birth)) return '태어난 날짜를 다시 확인해 주세요.';
     if (cal !== 's') {
       const L = LJ(), y = +birth.slice(0, 4), m = +birth.slice(4, 6), d = +birth.slice(6, 8);
       if (!L) return '음력 계산을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';
@@ -1583,7 +1551,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       <p class="fu-eyebrow">＋ 사주 합치기 <span class="fu-opt">선택</span></p>
       <h2 class="fu-title">지문으로 평생을 봤다면,<br>사주로 ${S.year}년을 자세히</h2>
       <p class="fu-why">${icon('check')}생년월일만 넣으면 ${S.year}년 나를 위한 운세와 방향을 볼 수 있어요.</p>
-      <form class="birth-form" id="birth-form" novalidate>${birthField('생년월일', false, '')}${birthExtra()}<p class="form-error" role="alert" hidden></p>
+      <form class="birth-form" id="birth-form" novalidate>${birthField('생년월일', false, '')}${birthExtra()}${birthAgree(r)}<p class="form-error" role="alert" hidden></p>
       <button type="button" class="btn primary" data-action="save-birth">사주 키워드 무료로 보기</button></form>
       <p class="fine-print">사주는 절기 기준으로 계산해요. 해석은 전통 명리 관점의 참고용 콘텐츠예요.</p>
     </section>`;
@@ -1732,14 +1700,15 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       <p class="fx-note">지문과 맞대는 사주 기준은 일간(태어난 날의 기운)이에요.</p>
     </div>`;
   }
-  function saveBirth() {
-    const r = rec(), form = document.getElementById('birth-form'); if (!r || !form) return;
+  function saveBirth(form) {
+    const r = rec(); if (!r || !form) return;
     const { birth, cal, btime, gender, place } = readBirth(new FormData(form)), err = form.querySelector('.form-error');
-    const bad = birth ? checkBirth(birth, cal, btime) : '생년월일 8자리를 확인해 주세요. 예) 19950315';
+    const bad = !birth ? '태어난 해, 월, 일을 골라 주세요.' : checkBirth(birth, cal, btime) || (form.querySelector('[name=agree]:checked') ? '' : '동의에 체크해 주세요.');
     if (bad) { err.textContent = bad; err.hidden = false; return; }
     r.birth = birth; r.cal = cal; r.btime = btime; r.place = btime ? place : ''; if (gender) r.gender = gender; r.updatedAt = Date.now();
-    postLead({ kind: 'birth', rid: r.id, birth, cal, btime, submittedAt: new Date().toISOString() }).catch(() => {});
-    render({ scrollY: window.scrollY });
+    UI.bask = false;
+    postLead({ kind: 'birth', rid: r.id, birth, cal, btime, who: isChild(r) ? '아이' : '본인', agreePrivacy: true, submittedAt: new Date().toISOString() }).catch(() => {});
+    render({ scrollY: r.storyDone ? window.scrollY : 0 });
   }
   /* 이어지는 풀이 — 지문으로 보는 '평생' 이야기를 읽다가 가장 궁금한 순간에 끊고 990원으로 잇는다 */
   /* 문장을 앞부분만 보여 주고 나머지는 가린다 (단어 기준 약 40%, 최소 3단어) */
@@ -2132,7 +2101,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
         ${pairCompare(r, [type(r.fingers.L1), b], [ia, ib], who, unlocked)}
         ${compatFpBox(r, c, who, unlocked)}
         ${c.decisive ? `<div class="cc-decisive"><small>${icon('sun')}둘의 결정적 한 가지</small><strong>${esc(c.decisive.q)}</strong>
-          <p>${esc(nameOf(r))}님 "${esc(c.decisive.me)}" vs ${esc(who)} "${esc(c.decisive.you)}"</p>
+          <p>${esc(nameOf(r))}${r.name ? '님' : ''} "${esc(c.decisive.me)}" vs ${esc(who)} "${esc(c.decisive.you)}"</p>
           <em>${c.decisive.both ? '둘 다 절대 양보 못 한다고 고른 질문이에요' : '한 사람이 절대 양보 못 한다고 고른 질문이에요'}</em></div>` : ''}
         <div class="cc-cols">
           <div><h3>${icon('check')}잘 맞는 점</h3>${li(c.good, 'good', 99)}</div>
@@ -2296,7 +2265,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   const hasStar = (r, b) => (KY() ? !!kyuseiOf(r) : !!birthMixOf(r, b));
   const starName = n => (C.kyusei && window.FIL_KYUSEI ? window.FIL_KYUSEI.STARS[n].name : '');
   function starBadge(n, side, sub) {
-    const F = window.FIL_KYUSEI, S = F.STARS[n], col = C.kyusei.elColor[S.el] || '#B9C3F2';
+    const F = window.FIL_KYUSEI, S = F.STARS[n], col = C.kyusei.elColor[S.el] || '#ffe6a3';
     const lab = C.kyusei.labels || {}, top = side === 'BON' ? (lab.honShort || '본명성') : side === 'GET' ? (lab.getShort || '월명성') : side;
     return `<div class="ky-badge" style="--ky:${col}"><small>${esc(top)}</small><strong>${n}</strong><span>${esc(S.name)}</span><em>${esc(S.hanja)} · ${esc(F.EL_KO[S.el])}</em><i>${esc(sub.split(' · ').pop())}</i></div>`;
   }
@@ -2353,27 +2322,27 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     const { fl, km, open } = D, child = isChild(r);
     await fontsReady();
     const W = 1080, H = 1920, P = 80, CW = W - 2 * P, { g, text, fit, round, wrap, toBlob } = canvasKit(W, H);
-    g.fillStyle = '#15213B'; g.fillRect(0, 0, W, H);
-    const glow = g.createRadialGradient(W / 2, 520, 40, W / 2, 520, 760); glow.addColorStop(0, '#F6C34333'); glow.addColorStop(1, '#15213B00'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
-    text('FINGER INSIGHT LAB', W / 2, 150, 30, '#F6C343', 700, 'center');
+    g.fillStyle = '#40343a'; g.fillRect(0, 0, W, H);
+    const glow = g.createRadialGradient(W / 2, 520, 40, W / 2, 520, 760); glow.addColorStop(0, '#ffd45e33'); glow.addColorStop(1, '#40343a00'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    text('FINGER INSIGHT LAB', W / 2, 150, 30, '#ffd45e', 700, 'center');
     text(`${km.year} 나의 흐름`, W / 2, 280, 72, '#FFFFFF', 900, 'center');
     const th = `${km.P.name} 자리 · ${km.P.theme}`;
-    text('올해 내 별의 자리', W / 2, 400, 34, '#B9C3F2', 700, 'center');
-    text(th, W / 2, 490, fit(th, 64, 900, CW), '#F6C343', 900, 'center');
-    if (fl.free) { text('사주로 본 올해', W / 2, 590, 34, '#B9C3F2', 700, 'center'); text(fl.free, W / 2, 660, fit(fl.free, 52, 850, CW), '#FFFFFF', 850, 'center'); }
+    text('올해 내 별의 자리', W / 2, 400, 34, '#ffe6a3', 700, 'center');
+    text(th, W / 2, 490, fit(th, 64, 900, CW), '#ffd45e', 900, 'center');
+    if (fl.free) { text('사주로 본 올해', W / 2, 590, 34, '#ffe6a3', 700, 'center'); text(fl.free, W / 2, 660, fit(fl.free, 52, 850, CW), '#FFFFFF', 850, 'center'); }
     const up = new Set(km.up.map(x => x.i)), care = new Set(km.care.map(x => x.i)), cols = 6, cw = (CW - 5 * 16) / cols;
     km.ML.slice(0, 12).forEach((x, i) => { const row = Math.floor(i / cols), col = i % cols, x0 = P + col * (cw + 16), y0 = 760 + row * 190, show = open || i < 2;
-      round(x0, y0, cw, 170, 24); g.fillStyle = show && up.has(i) ? '#2A3A66' : '#1B2950'; g.fill();
-      if (show && up.has(i)) { g.lineWidth = 3; g.strokeStyle = '#F6C343'; g.stroke(); }
-      text(`${Number(String(x.from).split('/')[0])}월`, x0 + cw / 2, y0 + 66, 34, '#E7EAF3', 750, 'center');
-      text(show ? (up.has(i) ? '▲' : care.has(i) ? '쉼' : '·') : '?', x0 + cw / 2, y0 + 132, show && up.has(i) ? 44 : 38, show && up.has(i) ? '#F6C343' : '#AEB6CC', 850, 'center'); });
+      round(x0, y0, cw, 170, 24); g.fillStyle = show && up.has(i) ? '#65565e' : '#54464d'; g.fill();
+      if (show && up.has(i)) { g.lineWidth = 3; g.strokeStyle = '#ffd45e'; g.stroke(); }
+      text(`${Number(String(x.from).split('/')[0])}월`, x0 + cw / 2, y0 + 66, 34, '#f7efe9', 750, 'center');
+      text(show ? (up.has(i) ? '▲' : care.has(i) ? '쉼' : '·') : '?', x0 + cw / 2, y0 + 132, show && up.has(i) ? 44 : 38, show && up.has(i) ? '#ffd45e' : '#dccfcb', 850, 'center'); });
     const sum = `힘이 실리는 달 ${km.up.length}번 · 쉬어 갈 달 ${km.care.length}번`;
     text(sum, W / 2, 1180, fit(sum, 44, 800, CW), '#FFFFFF', 800, 'center');
-    if (!open) wrap('어느 달인지는 결과 안에서 열려요', W / 2, 1250, 34, '#B9C3F2', 600, CW, 48, 'center', 1);
-    const by = H - 330; round(P, by, CW, 160, 32); g.fillStyle = '#1F2E54'; g.fill();
+    if (!open) wrap('어느 달인지는 결과 안에서 열려요', W / 2, 1250, 34, '#ffe6a3', 600, CW, 48, 'center', 1);
+    const by = H - 330; round(P, by, CW, 160, 32); g.fillStyle = '#5a4c53'; g.fill();
     const q = child ? '우리 아이의 2027년은 어떤 해일까?' : '너의 2027년은 어떤 해야?';
     text(q, W / 2, by + 98, fit(q, 44, 750, CW - 40), '#FFFFFF', 750, 'center');
-    text('사주 · 구성기학 전통 해석을 활용한 참고 콘텐츠', W / 2, H - 80, 26, '#8D96B3', 400, 'center');
+    text('사주 · 구성기학 전통 해석을 활용한 참고 콘텐츠', W / 2, H - 80, 26, '#b9aaab', 400, 'center');
     return toBlob();
   }
   async function drawHiddenCard(r) {
@@ -2382,31 +2351,31 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     const D = deepOf(r, a, b), hid = D && D.items ? (D.items.find(x => x.k === 'hidden') || {}).text || '' : '', child = isChild(r);
     await fontsReady();
     const W = 1080, H = 1920, P = 80, CW = W - 2 * P, { g, text, fit, round, wrap, toBlob } = canvasKit(W, H);
-    g.fillStyle = '#15213B'; g.fillRect(0, 0, W, H);
-    const glow = g.createRadialGradient(W / 2, 560, 40, W / 2, 560, 760); glow.addColorStop(0, '#F6C34333'); glow.addColorStop(1, '#15213B00'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
-    text('FINGER INSIGHT LAB', W / 2, 150, 30, '#F6C343', 700, 'center');
+    g.fillStyle = '#40343a'; g.fillRect(0, 0, W, H);
+    const glow = g.createRadialGradient(W / 2, 560, 40, W / 2, 560, 760); glow.addColorStop(0, '#ffd45e33'); glow.addColorStop(1, '#40343a00'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    text('FINGER INSIGHT LAB', W / 2, 150, 30, '#ffd45e', 700, 'center');
     const diffOut = a.id !== b.id, h = diffOut ? (child ? '우리 아이 겉과 속은 생각보다 달랐어요' : '내 겉과 속은 생각보다 달랐다') : (child ? '검지까지 보니 드러난 우리 아이' : '검지까지 보니 드러난 나');
     text(h, W / 2, 270, fit(h, 62, 850, CW), '#FFFFFF', 850, 'center');
     const half = (CW - 30) / 2;
     [['겉으로 보이는 나', X.outerNick, P], ['속에 있는 나', X.innerNick, P + half + 30]].forEach(([l, v, x]) => {
-      round(x, 340, half, 190, 32); g.fillStyle = '#1F2E54'; g.fill();
-      text(l, x + half / 2, 400, 32, '#B9C3F2', 700, 'center'); text(v, x + half / 2, 480, fit(v, 52, 850, half - 30), '#F6C343', 850, 'center'); });
+      round(x, 340, half, 190, 32); g.fillStyle = '#5a4c53'; g.fill();
+      text(l, x + half / 2, 400, 32, '#ffe6a3', 700, 'center'); text(v, x + half / 2, 480, fit(v, 52, 850, half - 30), '#ffd45e', 850, 'center'); });
     /* v12.55: 가장 큰 반전 한 가지 — 겉과 속이 다르면 그 차이, 같으면 말할 때와 정할 때의 차이 */
     const IX = (C.fingerRules && C.fingerRules.index) || {}, l2 = ((IX.L2 || {}).text || {})[c.id] || '', r2 = ((IX.R2 || {}).text || {})[d.id] || '';
     const flip = diffOut ? `겉은 ${a.name}, 속은 ${b.name}. ${child ? '친구들 앞에서는' : '사람들 앞에서는'} ${l2} ${child ? '혼자 고를 때는' : '혼자 정할 때는'} ${r2}` : `${child ? '친구들 앞에서는' : '사람들 앞에서는'} ${l2} 그런데 ${child ? '혼자 고를 때는' : '혼자 정할 때는'} ${r2}`;
     text('가장 큰 반전', W / 2, 600, 32, '#FFD98A', 750, 'center');
     wrap(flip, W / 2, 655, 36, '#FFFFFF', 700, CW - 20, 52, 'center', 2);
     const rows = [['보여지는 나 · 왼손 엄지', a], ['타고난 나 · 오른손 엄지', b], ['말할 때 · 왼손 검지', c], ['정할 때 · 오른손 검지', d]];
-    rows.forEach(([l, t], i) => { const y = 760 + i * 108; round(P, y, CW, 92, 26); g.fillStyle = i > 1 ? '#2A3A66' : '#1B2950'; g.fill();
-      text(l, P + 36, y + 58, 34, '#E7EAF3', 700, 'left'); text(t.name, W - P - 36, y + 60, 40, i > 1 ? '#F6C343' : '#FFFFFF', 850, 'right'); });
+    rows.forEach(([l, t], i) => { const y = 760 + i * 108; round(P, y, CW, 92, 26); g.fillStyle = i > 1 ? '#65565e' : '#54464d'; g.fill();
+      text(l, P + 36, y + 58, 34, '#f7efe9', 700, 'left'); text(t.name, W - P - 36, y + 60, 40, i > 1 ? '#ffd45e' : '#FFFFFF', 850, 'right'); });
     if (hid) { const y0 = 1250; text('내가 몰랐던 성향', W / 2, y0, 34, '#FFD98A', 750, 'center');
       wrap(hid, W / 2, y0 + 70, 40, '#FFFFFF', 750, CW - 40, 60, 'center', 3); }
     const tags = (tagsOf(a, b, r) || []).slice(0, 3).join('  ');
-    if (tags) text(tags, W / 2, H - 420, fit(tags, 40, 750, CW), '#E7EAF3', 750, 'center');
-    const by = H - 330; round(P, by, CW, 160, 32); g.fillStyle = '#1F2E54'; g.fill();
+    if (tags) text(tags, W / 2, H - 420, fit(tags, 40, 750, CW), '#f7efe9', 750, 'center');
+    const by = H - 330; round(P, by, CW, 160, 32); g.fillStyle = '#5a4c53'; g.fill();
     const q = child ? '우리 아이는 검지가 어떻게 나왔을까?' : '너는 검지가 뭐로 나와? 우리 비교해 보자';
     text(q, W / 2, by + 98, fit(q, 44, 750, CW - 40), '#FFFFFF', 750, 'center');
-    text('지문 유형 분석 모델에 따른 해석 · 자기 이해 참고 콘텐츠', W / 2, H - 80, 26, '#8D96B3', 400, 'center');
+    text('지문 유형 분석 모델에 따른 해석 · 자기 이해 참고 콘텐츠', W / 2, H - 80, 26, '#b9aaab', 400, 'center');
     return toBlob();
   }
   async function drawTogetherCard(r) {
@@ -2414,18 +2383,18 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     const V = I.vocab, c0 = res.common[0], child = isChild(r), ky = kyuseiOf(r), stem = child ? null : sajuIndex(r);
     await fontsReady();
     const W = 1080, H = 1920, P = 80, CW = W - 2 * P, { g, text, fit, round, toBlob } = canvasKit(W, H);
-    g.fillStyle = '#15213B'; g.fillRect(0, 0, W, H);
-    const glow = g.createRadialGradient(W / 2, 700, 40, W / 2, 700, 760); glow.addColorStop(0, '#3C4F9E66'); glow.addColorStop(1, '#15213B00'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
-    text('FINGER INSIGHT LAB', W / 2, 150, 30, '#F6C343', 700, 'center');
+    g.fillStyle = '#40343a'; g.fillRect(0, 0, W, H);
+    const glow = g.createRadialGradient(W / 2, 700, 40, W / 2, 700, 760); glow.addColorStop(0, '#3C4F9E66'); glow.addColorStop(1, '#40343a00'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    text('FINGER INSIGHT LAB', W / 2, 150, 30, '#ffd45e', 700, 'center');
     const h = !c0 ? '세 가지가 각자 보여 준 나' : c0.systems.length === res.systems.length ? (res.systems.length > 2 ? '세 가지가 모두 똑같이 말했어요' : '두 가지가 똑같이 말했어요') : '세 가지로 본 나의 핵심';
     text(h, W / 2, 290, fit(h, 60, 850, CW), '#FFFFFF', 850, 'center');
     const nm = { fp: `지문 · ${b.name}`, saju: stem != null ? `사주 · ${I.stemName[stem].slice(0, 2)} 일간` : '사주', kyusei: kyHon(r) ? `별 · ${starName(kyHon(r))}` : '별' };
     res.systems.forEach((sy, i) => { const y = 400 + i * 120, on = c0 && c0.systems.includes(sy);
-      round(P, y, CW, 96, 28); g.fillStyle = '#1F2E54'; g.fill(); g.lineWidth = 3; g.strokeStyle = on ? '#F6C34388' : '#FFD98A66'; g.stroke();
-      text(nm[sy], P + 40, y + 62, 40, '#FFFFFF', 750, 'left'); text(on ? '✓' : '＋ 반전 하나', W - P - (on ? 50 : 120), y + 64, on ? 44 : 32, on ? '#F6C343' : '#FFD98A', 800, 'center'); });
+      round(P, y, CW, 96, 28); g.fillStyle = '#5a4c53'; g.fill(); g.lineWidth = 3; g.strokeStyle = on ? '#ffd45e88' : '#FFD98A66'; g.stroke();
+      text(nm[sy], P + 40, y + 62, 40, '#FFFFFF', 750, 'left'); text(on ? '✓' : '＋ 반전 하나', W - P - (on ? 50 : 120), y + 64, on ? 44 : 32, on ? '#ffd45e' : '#FFD98A', 800, 'center'); });
     if (c0) { const y0 = 400 + res.systems.length * 120 + 80;
-      text('똑같이 나온 성향', W / 2, y0, 34, '#B9C3F2', 700, 'center');
-      text(V[c0.tag].label, W / 2, y0 + 150, fit(V[c0.tag].label, 150, 900, CW), '#F6C343', 900, 'center');
+      text('똑같이 나온 성향', W / 2, y0, 34, '#ffe6a3', 700, 'center');
+      text(V[c0.tag].label, W / 2, y0 + 150, fit(V[c0.tag].label, 150, 900, CW), '#ffd45e', 900, 'center');
       text(V[c0.tag].phrase, W / 2, y0 + 250, fit(V[c0.tag].phrase, 46, 700, CW), '#FFFFFF', 700, 'center'); }
     /* v12.54: 실제로 똑같이 나온 것만 '똑같이'로, 나머지는 '다르게 나온 점'으로 따로 보여 줌 */
     const diffs = res.systems.filter(sy => !(c0 && c0.systems.includes(sy)) && res.only[sy] && res.only[sy][0]).slice(0, 2);
@@ -2433,10 +2402,10 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       text('다르게 나온 점', W / 2, yd, 34, '#FFD98A', 700, 'center');
       diffs.forEach((sy, i) => { const t = res.only[sy][0], line = `${I.sysName[sy]}에서만 보인 면 · ${V[t].label}`; text(line, W / 2, yd + 70 + i * 66, fit(line, 42, 750, CW), '#FFFFFF', 750, 'center'); }); }
     const kw = res.core.map(t => '#' + V[t].label.replace(/\s/g, '')).join('  ');
-    text(kw, W / 2, H - 470, fit(kw, 44, 750, CW), '#E7EAF3', 750, 'center');
-    const by = H - 330; round(P, by, CW, 160, 32); g.fillStyle = '#1F2E54'; g.fill();
+    text(kw, W / 2, H - 470, fit(kw, 44, 750, CW), '#f7efe9', 750, 'center');
+    const by = H - 330; round(P, by, CW, 160, 32); g.fillStyle = '#5a4c53'; g.fill();
     const q = T.q || '너는 뭐가 똑같이 나왔어?'; text(q, W / 2, by + 98, fit(q, 44, 750, CW - 40), '#FFFFFF', 750, 'center');
-    text('전통 해석을 활용한 자기 이해 참고 콘텐츠', W / 2, H - 80, 26, '#8D96B3', 400, 'center');
+    text('전통 해석을 활용한 자기 이해 참고 콘텐츠', W / 2, H - 80, 26, '#b9aaab', 400, 'center');
     return toBlob();
   }
   function integratedCard(r, b, story) {
@@ -2724,15 +2693,20 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     </div>`;
   }
   /* 생년월일 없이 시작했을 때: 흐름 미리보기 대신 생년월일을 넣을 기회 */
+  /* v14: 먼저 물어보고, 보겠다고 한 사람에게만 생년월일 칸과 동의를 보여 준다 */
+  const birthAgree = r => `<label class="check"><input name="agree" type="checkbox"><span>${isChild(r) ? '보호자로서 아이의 생년월일과 고른 지문 모양 수집·이용에 동의' : '풀이를 위한 생년월일과 고른 지문 모양 수집·이용에 동의'} <b class="req">(필수)</b> <button type="button" class="text-link inline" data-action="show-consent" data-value="agree">보기</button></span></label>`;
   function birthAskSlide(r) {
     const T = C.flowTeaser && C.flowTeaser.noBirth; if (!T) return '';
-    return `<div class="flow-slide birth-ask">
-      <p class="fs-eyebrow">지문 + 생년월일</p>
-      <h2>${esc(T.title).replace(/\n/g, '<br>')}</h2>
-      <p class="fs-lead">${esc(T.lead)}</p>
-      ${rolesBox(false, true)}
-      <form class="birth-form" id="birth-form" novalidate>${birthField('생년월일', false, '')}${birthExtra()}<p class="form-error" role="alert" hidden></p>
-      <button type="button" class="btn primary" data-action="save-birth">사주·별 미리보기 무료로 열기</button></form>
+    const child = isChild(r), S = T[child ? 'child' : 'adult'] || T;
+    return UI.bask ? `<div class="flow-slide birth-ask ask-card">
+      <h2>${child ? '아이가 ' : ''}언제 태어났어요?</h2>
+      <form class="birth-form" id="birth-form" novalidate>${birthField('태어난 날', false, '')}${birthExtra()}${birthAgree(r)}<p class="form-error" role="alert" hidden></p>
+      <button type="button" class="btn primary" data-action="save-birth">이어서 보기</button></form>
+    </div>` : `<div class="flow-slide birth-ask ask-card">
+      <div class="ask-art" aria-hidden="true">${charSvg('research', 1)}</div>
+      <h2>${esc(S.title).replace(/\n/g, '<br>')}</h2>
+      <p class="fs-lead">${esc(S.lead)}</p>
+      <button type="button" class="btn primary" data-action="birth-yes">${esc(S.yes)}</button>
     </div>`;
   }
   const CHAPTER = { nick: ['①', '당신은 이런 사람이에요'], mirror: ['①', '당신은 이런 사람이에요'], radar: ['①', '당신은 이런 사람이에요'], reading: ['②', '그런데 반전이 있어요'],
@@ -2745,7 +2719,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     S.push('mirror', 'radar', 'reading');
     if (integrateOf(r, b)) S.push('birthview');
     else if (hasStar(r, b)) S.push('number');
-    else if (!child && !r.birth && C.flowTeaser) S.push('birthask');
+    else if (!r.birth && C.flowTeaser) S.push('birthask');
     if (C.kakaoFirst) S.push('kakao');
     S.push('story');
     if (child) S.push('offline');
@@ -2791,7 +2765,8 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   function storyView(r, a, b) {
     const S = storySlides(r, a, b), i = Math.max(0, Math.min(r.slide || 0, S.length - 1)), k = S[i], last = i === S.length - 1;
     const L = k === 'hit' ? hitList(r, a, b) : [], hitLeft = L.some((_, j) => !(r.hits || {})[j]);
-    const next = last ? ['내 결과 모아보기', 'story-close', 'primary']
+    const next = k === 'birthask' ? ['지문 결과만 볼게요', 'story-next', 'secondary']
+      : last ? ['내 결과 모아보기', 'story-close', 'primary']
       : k === 'hit' && hitLeft ? ['건너뛰기', 'story-next', 'secondary']
       : k === 'kakao' && !r.channel ? ['나중에 볼게요', 'story-skip-kakao', 'secondary']
       : ['다음', 'story-next', 'primary'];
@@ -2859,7 +2834,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       if (x.id === 'birth') {
         const y = (C.saju && C.saju.year) || '';
         const name = child ? '생년월일로 본 아이의 별' : x.name, get = child ? '태어난 해·달의 별로 본 아이의 모습' : x.get;
-        const form = `<form class="birth-form jc-form" id="birth-form" novalidate>${birthField('생년월일', false, '')}${birthExtra()}<p class="form-error" role="alert" hidden></p><button type="button" class="btn primary small" data-action="save-birth">생년월일 넣고 무료로 보기</button></form>`;
+        const form = `<form class="birth-form jc-form" id="birth-form" novalidate>${birthField('생년월일', false, '')}${birthExtra()}${birthAgree(r)}<p class="form-error" role="alert" hidden></p><button type="button" class="btn primary small" data-action="save-birth">생년월일 넣고 무료로 보기</button></form>`;
         return { ...x, name, get, done: birthDone, act: !r.birth ? form : child ? '' : Pr.bundle && !has(r, 'bundle') && !['report', 'saju', 'couple'].some(x => r.items && r.items.includes(x)) ? `<button type="button" class="btn primary small" data-action="pay-only" data-value="bundle">${icon('lock')}사주·구성기학 ${y}년 흐름 열기 · 전체 결제 ${won(priceOf('bundle'))}</button>` : Pr.saju && !has(r, 'saju') ? `<button type="button" class="btn primary small" data-action="pay" data-value="saju">${icon('lock')}${y}년 사주 흐름 열기 · ${won(priceOf('saju'))}</button>` : '' };
       }
       if (x.id === 'mix') return { ...x, done: idxDone && birthDone, act: '' };
@@ -2897,7 +2872,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       case 'detail': return detailLocked(r, a, b);
       case 'sum': return `${integratedCard(r, b, false)}${rolesBox(child, true)}${KY() ? (kyuseiOf(r) ? `<button type="button" class="btn ghost go-star" data-action="tab" data-value="star">${icon('star')}나의 별(구성기학) 따로 보기 ${icon('chevron')}</button>` : '') : numberCard(r, b, false)}${paid ? journeyCard(r, b) + (child ? '' : couponCard(r) + monthlyCard(r)) : ''}${methodBox(child, true)}`;   // v13.4: 결제 후 '분석 단계'는 종합 분석 맨 아래, 대면검사 쿠폰 바로 위
       /* v13.4: 첫 화면 '한눈에 보기' — 무료로 다 보이는 결과만 모아, 잠긴 종합 분석이 먼저 뜨지 않게 한다 */
-      default: return `${paid ? paidSummary(r, a, b, career) : ''}${nickHero(r, a, b)}${kidFirst(r, b)}${summaryCard(r, a, b)}${child ? '' : hiddenCard(r, a, b)}${paid ? '' : journeyCard(r, b)}${!child && !has(r, 'saju') && flowData(r) ? `<section class="card flow-card">${flowSlide(r)}</section>` : ''}${deepCard(r, a, b, false)}${reviewCard(r)}${paid ? '' : '<button type="button" class="text-link st-replay" data-action="story-replay">처음부터 한 장씩 다시 보기</button><button type="button" class="text-link st-replay" data-action="repick-thumbs">엄지 모양 다시 고르기</button>'}`;
+      default: return `${paid ? paidSummary(r, a, b, career) : ''}${nickHero(r, a, b)}${kidFirst(r, b)}${summaryCard(r, a, b)}${child ? '' : hiddenCard(r, a, b)}${paid ? '' : journeyCard(r, b)}${!r.birth && isFlow(r) ? birthAskSlide(r) : ''}${!child && !has(r, 'saju') && flowData(r) ? `<section class="card flow-card">${flowSlide(r)}</section>` : ''}${deepCard(r, a, b, false)}${reviewCard(r)}${paid ? '' : '<button type="button" class="text-link st-replay" data-action="story-replay">처음부터 한 장씩 다시 보기</button><button type="button" class="text-link st-replay" data-action="repick-thumbs">엄지 모양 다시 고르기</button>'}`;
     }
   }
 
@@ -3312,7 +3287,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     catch (_) { dialog('초대 링크', `<p class="muted-text">아래 링크를 길게 눌러 복사해 보내 주세요.</p><p class="copy-box">${esc(url)}</p>`); }
   }
 
-  const SCREENS = { home, guide, finger, review, result, report, records, compare, apply, intro, analyzing, survey };
+  const SCREENS = { home, guide, finger, review, result, report, records, compare, apply, intro, how, analyzing, survey };
 
   /* ---------- actions ---------- */
   function announce(msg) { const el = document.getElementById('announcer'); el.textContent = ''; setTimeout(() => { el.textContent = msg; }, 30); }
@@ -3349,7 +3324,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     const key = FINGERS[UI.step].key;
     if (r.fingers[key] !== value) { r.fingers[key] = value; r.updatedAt = Date.now(); }
     const t = type(value);
-    announce(t ? `${t.easy || '세부 모양'} 선택됨` : '잘 모르겠어요 선택됨, 미확인으로 남겨요');
+    announce(t ? `${optText(t, FINGERS[UI.step])[0]} 선택됨` : '잘 모르겠어요 선택됨, 미확인으로 남겨요');
     if (t && (UI.stage !== 'type' || UI.group !== t.group)) { go({ stage: 'type', group: t.group }); return; }
     const y = window.scrollY;
     render({ scrollY: y });
@@ -3474,6 +3449,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   /* ---------- image viewer with zoom ---------- */
   function openViewer(opts) {
     const fromFinger = UI.screen === 'finger' && !opts.readonly;
+    const hand = opts.hand === 'L' || opts.hand === 'R' ? opts.hand : fromFinger ? FINGERS[UI.step].hand : 'R', vf = fromFinger ? FINGERS[UI.step] : null;
     let id = opts.id;
     const list = opts.kind === 'type' ? typesOf(type(id).group).map(t => t.id) : [];
     let mode = opts.kind === 'type' ? (DB.view === 'photo' && type(id).photo ? 'photo' : DB.view === 'diagram' ? 'diagram' : 'pair') : 'single';
@@ -3491,14 +3467,14 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
         foot = `<button type="button" class="btn primary" data-v="close">닫기</button>`;
       } else {
         const t = type(id), g = group(t.group), idx = list.indexOf(id);
-        title = fromFinger ? (t.easy || '세부 모양') : t.name; sub = `${g.name} · ${g.delta}${list.length > 1 ? ` · ${idx + 1}/${list.length}` : ''}`;
-        const dia = { src: t.image, alt: `${t.name} 교육자료 도식`, w: 480, h: 560, cap: '도식' };
-        const pho = t.photo ? { src: t.photo, alt: `${t.name} 실제 지문 예시`, w: 260, h: 300, cap: '실제 지문' } : null;
+        title = fromFinger ? optText(t, vf)[0] : t.name; sub = `${g.name} · ${g.delta}${list.length > 1 ? ` · ${idx + 1}/${list.length}` : ''}`;
+        const dia = { html: diaImg(t, hand, `${t.name} 교육자료 도식`), w: 480, h: t.imageCrop ? 480 : 560, cap: '도식' };
+        const pho = t.photo ? { html: printPic(t, hand, `${t.name} 실제 지문 예시`), w: 260, h: 300, cap: '실제 지문' } : null;
         if (mode === 'photo' && !pho) mode = 'diagram';
         items = mode === 'pair' ? [dia, pho || { missing: true, cap: '실제 지문' }] : mode === 'photo' ? [pho] : [dia];
         info = `<p class="viewer-desc"><b>식별 포인트</b> ${esc(t.description)}</p>
           ${t.cue ? `<p>구분 포인트 · ${esc(t.cue)} <span class="source">(PDF ${t.cueSourcePage}쪽)</span></p>` : ''}
-          ${t.group === 'loop' ? `<p>그림의 좌우를 그대로 따르지 마세요. ${fromFinger ? `지금 보는 ${HANDS[FINGERS[UI.step].hand]}에서 ` : ''}꼬리가 엄지 방향인지 약지 방향인지로 비교해요.</p>` : ''}
+          <p>그림은 <b>${HANDS[hand]}</b>을 손바닥 쪽에서 본 방향이에요.${vf && t.group === 'loop' ? ` 고리 꼬리가 ${tailWord(t.id, vf)}으로 나가요.` : ''}</p>
           ${t.comparisonNote ? `<p class="caution">${esc(t.comparisonNote)}</p>` : ''}
           ${t.note ? `<p>${esc(t.note)}</p>` : ''}
           ${!t.photo ? '<p class="muted-text">이 유형은 원자료에 실제 지문 사진이 없어 도식만 보여드려요.</p>' : ''}
@@ -3519,7 +3495,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
           <div class="zoom-buttons"><button type="button" class="icon-button" data-v="zoom-out" aria-label="축소">${icon('minus')}</button><button type="button" class="icon-button" data-v="zoom-in" aria-label="확대">${icon('plus')}</button></div>
         </div>
         <div class="zoom-stage" tabindex="0" aria-label="확대 영역. 두 번 탭하거나 두 손가락으로 확대할 수 있어요">
-          <div class="zoom-content">${items.map(it => it.missing ? `<figure class="zoom-item missing" data-aspect="0.857"><span>실제 사진 없음<br><small>원자료에 도식만 있어요</small></span><figcaption>${it.cap}</figcaption></figure>` : `<figure class="zoom-item" data-aspect="${(it.w / it.h).toFixed(4)}"><img src="${esc(it.src)}" alt="${esc(it.alt)}" width="${it.w}" height="${it.h}">${it.cap ? `<figcaption>${it.cap}</figcaption>` : ''}</figure>`).join('')}</div>
+          <div class="zoom-content">${items.map(it => it.missing ? `<figure class="zoom-item missing" data-aspect="0.857"><span>실제 사진 없음<br><small>원자료에 도식만 있어요</small></span><figcaption>${it.cap}</figcaption></figure>` : `<figure class="zoom-item" data-aspect="${(it.w / it.h).toFixed(4)}">${it.html || `<img src="${esc(it.src)}" alt="${esc(it.alt)}" width="${it.w}" height="${it.h}">`}${it.cap ? `<figcaption>${it.cap}</figcaption>` : ''}</figure>`).join('')}</div>
         </div>
         <div class="viewer-info">${info}</div>
         <div class="viewer-foot">${foot}</div>
@@ -3647,11 +3623,11 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     const text = (str, x, y, size, color, weight = 400, align = 'left') => { g.font = font(weight, size); g.fillStyle = color; g.textAlign = align; g.fillText(str, x, y); };
     const fit = (str, size, weight, maxW) => { let s2 = size; g.font = font(weight, s2); while (g.measureText(str).width > maxW && s2 > 14) { s2 -= 1; g.font = font(weight, s2); } return s2; };
     const round = (x, y, w, h, rad) => { g.beginPath(); g.moveTo(x + rad, y); g.arcTo(x + w, y, x + w, y + h, rad); g.arcTo(x + w, y + h, x, y + h, rad); g.arcTo(x, y + h, x, y, rad); g.arcTo(x, y, x + w, y, rad); g.closePath(); };
-    const contain = (im, x, y, w, h, rad) => {
+    const contain = (im, x, y, w, h, rad, flip = false) => {
       round(x, y, w, h, rad); g.fillStyle = '#FFFFFF'; g.fill();
       if (!im) return;
       const sc = Math.min(w / im.width, h / im.height), dw = im.width * sc, dh = im.height * sc;
-      g.save(); round(x, y, w, h, rad); g.clip(); g.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); g.restore();
+      g.save(); round(x, y, w, h, rad); g.clip(); if (flip) { g.translate(2 * x + w, 0); g.scale(-1, 1); } g.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); g.restore();
     };
     const toBlob = () => new Promise((resolve, reject) => canvas.toBlob(b => (b ? resolve(b) : reject(new Error('canvas'))), 'image/png'));
     /* 한 글자씩 끊어 줄바꿈(한국어는 띄어쓰기 단위가 더 자연스러워 공백 우선, 넘치면 글자 단위) */
@@ -3669,33 +3645,31 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   async function drawCard(r) {
     await fontsReady();
     const s = tally(r);
-    const imgs = await loadImages(FINGERS.map(f => type(r.fingers[f.key])).filter(Boolean).map(t => t.image));
+    const imgs = await loadImages(FINGERS.map(f => type(r.fingers[f.key])).filter(Boolean).map(diaSrc));
     const W = 1080, H = 1640, P = 64;
-    const { g, font, text, fit, round, toBlob } = canvasKit(W, H);
-    g.fillStyle = '#15213B'; g.fillRect(0, 0, W, H);
-    text('FINGER INSIGHT LAB', P, 96, 26, '#F6C343', 700);
+    const { g, font, text, fit, round, contain, toBlob } = canvasKit(W, H);
+    g.fillStyle = '#40343a'; g.fillRect(0, 0, W, H);
+    text('FINGER INSIGHT LAB', P, 96, 26, '#ffd45e', 700);
     text('열 손가락 지문 모양 기록', P, 176, 58, '#FFFFFF', 750);
-    text(`${subjectName(r)} · ${fmtDate(r.updatedAt)} · 직접 보고 고른 모양`, P, 228, 28, '#AEB6CC');
-    [['확인', s.confirmed, '#F6C343'], ['미확인', s.unknown, s.unknown ? '#FFD98A' : '#AEB6CC'], ['합계', 10, '#FFFFFF']].forEach(([label, n, color], i) => {
-      const x = P + i * 200; round(x, 262, 180, 64, 18); g.fillStyle = '#1B2950'; g.fill();
-      text(String(n), x + 28, 306, 34, color, 750); text(label, x + 80, 304, 24, '#AEB6CC', 500);
+    text(`${subjectName(r)} · ${fmtDate(r.updatedAt)} · 직접 보고 고른 모양`, P, 228, 28, '#dccfcb');
+    [['확인', s.confirmed, '#ffd45e'], ['미확인', s.unknown, s.unknown ? '#FFD98A' : '#dccfcb'], ['합계', 10, '#FFFFFF']].forEach(([label, n, color], i) => {
+      const x = P + i * 200; round(x, 262, 180, 64, 18); g.fillStyle = '#54464d'; g.fill();
+      text(String(n), x + 28, 306, 34, color, 750); text(label, x + 80, 304, 24, '#dccfcb', 500);
     });
     const cellGap = 14, cellW = (W - 2 * P - cellGap * 4) / 5, imgH = Math.round(cellW / 0.857);
     ['L', 'R'].forEach((h, hi) => {
       const top = 372 + hi * (imgH + 150);
-      text(HANDS[h], P, top + 26, 30, '#8EA0E6', 700);
+      text(HANDS[h], P, top + 26, 30, '#ffc9a3', 700);
       FINGERS.filter(f => f.hand === h).forEach((f, j) => {
         const x = P + j * (cellW + cellGap), y = top + 74, t = type(r.fingers[f.key]);
-        text(f.digit, x + cellW / 2, top + 60, 24, '#AEB6CC', 500, 'center');
+        text(f.digit, x + cellW / 2, top + 60, 24, '#dccfcb', 500, 'center');
         round(x, y, cellW, imgH, 14);
-        if (t && imgs[t.image]) {
-          g.fillStyle = '#FFFFFF'; g.fill();
-          const im = imgs[t.image], sc = Math.min(cellW / im.width, imgH / im.height), dw = im.width * sc, dh = im.height * sc;
-          g.save(); round(x, y, cellW, imgH, 14); g.clip(); g.drawImage(im, x + (cellW - dw) / 2, y + (imgH - dh) / 2, dw, dh); g.restore();
+        if (t && imgs[diaSrc(t)]) {
+          contain(imgs[diaSrc(t)], x, y, cellW, imgH, 14, diaFlip(t, h));
           g.lineWidth = 4; g.strokeStyle = group(t.group).color; round(x, y, cellW, imgH, 14); g.stroke();
         } else {
-          g.fillStyle = '#18264A'; g.fill(); g.setLineDash([10, 8]); g.lineWidth = 3; g.strokeStyle = '#6E7894'; g.stroke(); g.setLineDash([]);
-          text('?', x + cellW / 2, y + imgH / 2 + 22, 64, '#8D96B3', 700, 'center');
+          g.fillStyle = '#372c31'; g.fill(); g.setLineDash([10, 8]); g.lineWidth = 3; g.strokeStyle = '#93838a'; g.stroke(); g.setLineDash([]);
+          text('?', x + cellW / 2, y + imgH / 2 + 22, 64, '#b9aaab', 700, 'center');
         }
         const label = t ? t.name : '미확인';
         text(label, x + cellW / 2, y + imgH + 44, fit(label, 30, 700, cellW), t ? '#FFFFFF' : '#FFD98A', 700, 'center');
@@ -3705,31 +3679,31 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     text('큰 모양 구성', P, y, 30, '#FFFFFF', 700);
     const items = [...C.patternGroups.map(gr => [gr.name, s.groups[gr.id], gr.color]), ['미확인', s.unknown, UNKNOWN_COLOR]];
     let bx = P; const bw = W - 2 * P;
-    round(P, y + 26, bw, 30, 15); g.fillStyle = '#22325A'; g.fill();
+    round(P, y + 26, bw, 30, 15); g.fillStyle = '#5f5058'; g.fill();
     g.save(); round(P, y + 26, bw, 30, 15); g.clip();
     items.forEach(([, n, color]) => { if (n) { g.fillStyle = color; g.fillRect(bx, y + 26, bw * n / 10, 30); bx += bw * n / 10; } });
     g.restore();
     let lx = P;
     items.forEach(([name, n, color]) => {
       g.fillStyle = color; g.beginPath(); g.arc(lx + 9, y + 96, 9, 0, Math.PI * 2); g.fill();
-      const label = `${name} ${n}`; text(label, lx + 26, y + 105, 26, n ? '#E7EAF3' : '#8D96B3', 500);
+      const label = `${name} ${n}`; text(label, lx + 26, y + 105, 26, n ? '#f7efe9' : '#b9aaab', 500);
       g.font = font(500, 26); lx += 26 + g.measureText(label).width + 30;
     });
     y += 170;
-    text('가장 많이 선택한 모양', P, y, 26, '#AEB6CC', 500);
+    text('가장 많이 선택한 모양', P, y, 26, '#dccfcb', 500);
     const topLine = !s.confirmed ? '아직 확인한 모양이 없어요' : s.noLeader ? '모든 모양을 1개씩 골랐어요' : `${s.top.map(t => t.name).join(' · ')} ${s.max}개${s.top.length > 1 ? ' (공동)' : ''}`;
-    text(topLine, P, y + 56, fit(topLine, 44, 750, W - 2 * P), '#F6C343', 750);
+    text(topLine, P, y + 56, fit(topLine, 44, 750, W - 2 * P), '#ffd45e', 750);
     y += 120;
-    g.fillStyle = '#22325A'; g.fillRect(P, y, W - 2 * P, 2);
-    text('직접 보고 고른 모양의 관찰 기록이에요. 자동 판독이나 성격·적성 진단이 아니에요.', P, y + 52, fit('직접 보고 고른 모양의 관찰 기록이에요. 자동 판독이나 성격·적성 진단이 아니에요.', 26, 400, W - 2 * P), '#AEB6CC');
-    text('참고 이미지 · 지문적성검사 핵심 교육자료', P, y + 96, 22, '#8D96B3');
+    g.fillStyle = '#5f5058'; g.fillRect(P, y, W - 2 * P, 2);
+    text('직접 보고 고른 모양의 관찰 기록이에요. 자동 판독이나 성격·적성 진단이 아니에요.', P, y + 52, fit('직접 보고 고른 모양의 관찰 기록이에요. 자동 판독이나 성격·적성 진단이 아니에요.', 26, 400, W - 2 * P), '#dccfcb');
+    text('참고 이미지 · 지문적성검사 핵심 교육자료', P, y + 96, 22, '#b9aaab');
     return toBlob();
   }
   async function drawReportCard(r) {
     const rs = reportState(r);
     if (rs.error || rs.missing.length) throw new Error('report');
     await fontsReady();
-    const imgs = await loadImages(rs.slots.map(s => s.t.image));
+    const imgs = await loadImages(rs.slots.map(s => diaSrc(s.t)));
     const { axis, career } = rs, core = rs.slots[0].t, kw = rs.ref(core.name).keywords.slice(0, 4);
     const W = 1080, P = 64, CW = W - 2 * P;
     const nB = career.balance.length;
@@ -3737,60 +3711,60 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     const H = yFoot + 170;
     const { g, text, fit, round, contain, toBlob } = canvasKit(W, H);
     const head = (str, y) => text(str, P, y, 30, '#FFFFFF', 700);
-    g.fillStyle = '#15213B'; g.fillRect(0, 0, W, H);
-    text('FINGER INSIGHT LAB', P, 96, 26, '#F6C343', 700);
+    g.fillStyle = '#40343a'; g.fillRect(0, 0, W, H);
+    text('FINGER INSIGHT LAB', P, 96, 26, '#ffd45e', 700);
     text('지문 모양 간단 결과지', P, 174, 58, '#FFFFFF', 750);
     const sub = `${subjectName(r)} · ${fmtDate(r.updatedAt)} · 직접 고른 양손 엄지·검지 기준`;
-    text(sub, P, 226, fit(sub, 27, 400, CW), '#AEB6CC');
+    text(sub, P, 226, fit(sub, 27, 400, CW), '#dccfcb');
     // 핵심 성향
-    round(P, 264, CW, 236, 24); g.fillStyle = '#1B2950'; g.fill();
-    contain(imgs[core.image], P + 24, 284, 168, 196, 16);
+    round(P, 264, CW, 236, 24); g.fillStyle = '#54464d'; g.fill();
+    contain(imgs[diaSrc(core)], P + 24, 284, 168, 196, 16, diaFlip(core, 'L'));
     g.lineWidth = 4; g.strokeStyle = group(core.group).color; round(P + 24, 284, 168, 196, 16); g.stroke();
-    text('왼손 엄지 · 핵심 성향', P + 224, 334, 26, '#AEB6CC', 500);
-    text(core.name, P + 224, 414, 70, '#F6C343', 800);
+    text('왼손 엄지 · 핵심 성향', P + 224, 334, 26, '#dccfcb', 500);
+    text(core.name, P + 224, 414, 70, '#ffd45e', 800);
     const kwLine = kw.map(k => '#' + k).join('  ');
-    if (kwLine) text(kwLine, P + 224, 466, fit(kwLine, 28, 500, CW - 248), '#E7EAF3', 500);
+    if (kwLine) text(kwLine, P + 224, 466, fit(kwLine, 28, 500, CW - 248), '#f7efe9', 500);
     // 네 손가락
     head('네 손가락', yFingers);
     const cw = (CW - 3 * 18) / 4, ih = 196;
     rs.slots.forEach((s, i) => {
       const x = P + i * (cw + 18);
-      text(s.role, x + cw / 2, yFingers + 52, 22, s.slot === 'core' ? '#F6C343' : '#AEB6CC', 600, 'center');
-      text(s.f.label, x + cw / 2, yFingers + 86, fit(s.f.label, 25, 600, cw), '#E7EAF3', 600, 'center');
-      contain(imgs[s.t.image], x, yFingers + 104, cw, ih, 14);
+      text(s.role, x + cw / 2, yFingers + 52, 22, s.slot === 'core' ? '#ffd45e' : '#dccfcb', 600, 'center');
+      text(s.f.label, x + cw / 2, yFingers + 86, fit(s.f.label, 25, 600, cw), '#f7efe9', 600, 'center');
+      contain(imgs[diaSrc(s.t)], x, yFingers + 104, cw, ih, 14, diaFlip(s.t, s.f.hand));
       g.lineWidth = 4; g.strokeStyle = group(s.t.group).color; round(x, yFingers + 104, cw, ih, 14); g.stroke();
       text(s.t.name, x + cw / 2, yFingers + 104 + ih + 46, fit(s.t.name, 32, 700, cw), '#FFFFFF', 700, 'center');
     });
     // 감성·이성
     head('감성 · 이성 비중', yAxis);
-    round(P, yAxis + 28, CW, 40, 20); g.fillStyle = '#22325A'; g.fill();
+    round(P, yAxis + 28, CW, 40, 20); g.fillStyle = '#5f5058'; g.fill();
     g.save(); round(P, yAxis + 28, CW, 40, 20); g.clip();
     g.fillStyle = '#F0B8C8'; g.fillRect(P, yAxis + 28, CW * axis.emotionalPct / 100, 40);
-    g.fillStyle = '#8EA0E6'; g.fillRect(P + CW * axis.emotionalPct / 100, yAxis + 28, CW * axis.rationalPct / 100, 40);
+    g.fillStyle = '#ffc9a3'; g.fillRect(P + CW * axis.emotionalPct / 100, yAxis + 28, CW * axis.rationalPct / 100, 40);
     g.restore();
     text(`감성 ${axis.emotionalPct}%`, P, yAxis + 112, 30, '#F0B8C8', 700);
-    text(`이성 ${axis.rationalPct}%`, W - P, yAxis + 112, 30, '#8EA0E6', 700, 'right');
+    text(`이성 ${axis.rationalPct}%`, W - P, yAxis + 112, 30, '#ffc9a3', 700, 'right');
     // 성향 비중
     head('성향 비중', yBal);
     career.balance.forEach((b, i) => {
       const y = yBal + 60 + i * 56, t = C.types.find(x => x.name === b.label), bx = P + 190, bw = CW - 190 - 110;
-      text(b.label, P, y + 10, 28, '#E7EAF3', 600);
-      round(bx, y - 12, bw, 24, 12); g.fillStyle = '#22325A'; g.fill();
-      if (b.count > 0) { round(bx, y - 12, Math.max(24, bw * b.count / 100), 24, 12); g.fillStyle = t ? group(t.group).color : '#8EA0E6'; g.fill(); }
+      text(b.label, P, y + 10, 28, '#f7efe9', 600);
+      round(bx, y - 12, bw, 24, 12); g.fillStyle = '#5f5058'; g.fill();
+      if (b.count > 0) { round(bx, y - 12, Math.max(24, bw * b.count / 100), 24, 12); g.fillStyle = t ? group(t.group).color : '#ffc9a3'; g.fill(); }
       text(`${b.count}%`, W - P, y + 10, 28, '#FFFFFF', 700, 'right');
     });
     // 일 방식
     head('잘 맞을 수 있는 일 방식', yWork);
     career.workStyles.forEach((w, i) => {
       const y = yWork + 62 + i * 84;
-      text(`${i + 1}. ${w.name}`, P, y, fit(`${i + 1}. ${w.name}`, 32, 700, CW), '#F6C343', 700);
-      text(w.desc, P + 34, y + 38, fit(w.desc, 25, 400, CW - 34), '#AEB6CC');
+      text(`${i + 1}. ${w.name}`, P, y, fit(`${i + 1}. ${w.name}`, 32, 700, CW), '#ffd45e', 700);
+      text(w.desc, P + 34, y + 38, fit(w.desc, 25, 400, CW - 34), '#dccfcb');
     });
     // 네 가지 방향
     head('강점이 드러나는 네 가지 방향', yDir);
     career.axes.forEach((a, i) => {
       const y = yDir + 62 + i * 56, win = a.dominant === 'on' ? a.onLabel : a.offLabel;
-      text(a.label, P, y, 28, '#E7EAF3', 500);
+      text(a.label, P, y, 28, '#f7efe9', 500);
       text(`${win} 쪽 ${pctOf(a, a.dominant)}%`, W - P, y, 28, '#FFFFFF', 700, 'right');
     });
     // 계열
@@ -3798,55 +3772,56 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     career.sectors.forEach((sec, i) => {
       const y = ySec + 62 + i * 92, jobs = sec.jobs.slice(0, 3).join(' · ');
       text(`${i + 1}. ${sec.name}`, P, y, fit(`${i + 1}. ${sec.name}`, 31, 700, CW), '#FFFFFF', 700);
-      text(jobs, P + 34, y + 40, fit(jobs, 24, 400, CW - 34), '#AEB6CC');
+      text(jobs, P + 34, y + 40, fit(jobs, 24, 400, CW - 34), '#dccfcb');
     });
-    g.fillStyle = '#22325A'; g.fillRect(P, yFoot, CW, 2);
+    g.fillStyle = '#5f5058'; g.fillRect(P, yFoot, CW, 2);
     const d1 = '양손 엄지·검지를 직접 보고 고른 모양으로 계산한 참고용 결과지예요.', d2 = '검증된 심리·적성 진단이 아니에요. 사진 자동 판독을 하지 않았어요.';
-    text(d1, P, yFoot + 50, fit(d1, 25, 400, CW), '#AEB6CC');
-    text(d2, P, yFoot + 88, fit(d2, 25, 400, CW), '#AEB6CC');
-    text('계산 기준 · 핑거인사이트랩 간단 결과지 · 참고 이미지 · 지문적성검사 핵심 교육자료', P, yFoot + 130, fit('계산 기준 · 핑거인사이트랩 간단 결과지 · 참고 이미지 · 지문적성검사 핵심 교육자료', 21, 400, CW), '#8D96B3');
+    text(d1, P, yFoot + 50, fit(d1, 25, 400, CW), '#dccfcb');
+    text(d2, P, yFoot + 88, fit(d2, 25, 400, CW), '#dccfcb');
+    text('계산 기준 · 핑거인사이트랩 간단 결과지 · 참고 이미지 · 지문적성검사 핵심 교육자료', P, yFoot + 130, fit('계산 기준 · 핑거인사이트랩 간단 결과지 · 참고 이미지 · 지문적성검사 핵심 교육자료', 21, 400, CW), '#b9aaab');
     return toBlob();
   }
   /* 인스타 스토리 크기(1080×1920) 공유 카드: 겉(왼손 엄지) vs 속(오른손 엄지). 이름은 넣지 않는다. */
   async function drawQuickCard(r) {
     const a = type(r.fingers.L1), b = type(r.fingers.R1); if (!a || !b) throw new Error('hook');
     await fontsReady();
-    const imgs = await loadImages([a.image, b.image]);
+    const chSrc = (t, m) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(charSvg(t.id, m).replace('<svg ', '<svg width="440" height="480" '));
+    const srcA = chSrc(a, 1), srcB = chSrc(b, 2), imgs = await loadImages([srcA, srcB]);
     const W = 1080, H = 1920, P = 80, CW = W - 2 * P;
     const { g, text, fit, round, contain, toBlob, wrap } = canvasKit(W, H);
-    g.fillStyle = '#15213B'; g.fillRect(0, 0, W, H);
-    const glow = g.createRadialGradient(W / 2, 760, 40, W / 2, 760, 720); glow.addColorStop(0, '#8EA0E655'); glow.addColorStop(1, '#15213B00');
+    g.fillStyle = '#40343a'; g.fillRect(0, 0, W, H);
+    const glow = g.createRadialGradient(W / 2, 760, 40, W / 2, 760, 720); glow.addColorStop(0, '#ffc9a355'); glow.addColorStop(1, '#40343a00');
     g.fillStyle = glow; g.fillRect(0, 0, W, H);
-    text('FINGER INSIGHT LAB', W / 2, 150, 30, '#F6C343', 700, 'center');
-    text(isChild(r) ? '우리 아이 엄지 별명은' : '나의 엄지 별명은', W / 2, 300, 52, '#E7EAF3', 600, 'center');
+    text('FINGER INSIGHT LAB', W / 2, 150, 30, '#ffd45e', 700, 'center');
+    text(isChild(r) ? '우리 아이 엄지 별명은' : '나의 엄지 별명은', W / 2, 300, 52, '#f7efe9', 600, 'center');
     const nick = nickOf(a, b);
-    text(nick, W / 2, 440, fit(nick, 120, 850, CW), '#F6C343', 850, 'center');
+    text(nick, W / 2, 440, fit(nick, 120, 850, CW), '#ffd45e', 850, 'center');
     const line = `“${comboLine(a, b)}”`;
     const n = wrap(line, W / 2, 560, 42, '#FFFFFF', 600, CW, 60, 'center', 3);
     const kw = tagsOf(a, b, r).slice(0, 3).map(k => (String(k).startsWith('#') ? k : `#${k}`)).join('  ');
-    if (kw) text(kw, W / 2, 560 + n * 60 + 40, fit(kw, 40, 750, CW), '#F6C343', 750, 'center');
+    if (kw) text(kw, W / 2, 560 + n * 60 + 40, fit(kw, 40, 750, CW), '#ffd45e', 750, 'center');
     const cw = 300, ch = Math.round(cw / 0.857), y0 = 560 + n * 60 + (kw ? 120 : 70);
     [[a, '겉 · 왼손 엄지'], [b, '속 · 오른손 엄지']].forEach(([t, role], i) => {
       const x = i === 0 ? W / 2 - cw - 40 : W / 2 + 40;
-      contain(imgs[t.image], x, y0, cw, ch, 26);
+      contain(imgs[i ? srcB : srcA], x, y0, cw, ch, 26);
       g.lineWidth = 7; g.strokeStyle = group(t.group).color; round(x, y0, cw, ch, 26); g.stroke();
-      text(role, x + cw / 2, y0 + ch + 56, 30, '#AEB6CC', 500, 'center');
-      text(t.name, x + cw / 2, y0 + ch + 112, 50, '#FFFFFF', 800, 'center');
+      text(role, x + cw / 2, y0 + ch + 56, 30, '#dccfcb', 500, 'center');
+      text(charName(t.id) || t.name, x + cw / 2, y0 + ch + 112, 50, '#FFFFFF', 800, 'center');
     });
     const by = H - 330;
     { const G = signatureOf(r);
       if (G && (G.st || G.S)) {
         const code = [G.st ? `${G.st.ko}(${G.st.han}) 일간` : '', G.S ? G.S.name : ''].filter(Boolean).join('  ×  ');
-        text(isChild(r) ? '우리 아이만의 조합' : '나만의 조합', W / 2, by - 210, 30, '#AEB6CC', 600, 'center');
-        text(code, W / 2, by - 150, fit(code, 46, 800, CW), '#F6C343', 800, 'center');
-        if (G.line) wrap(G.line, W / 2, by - 92, 32, '#E7EAF3', 500, CW, 46, 'center', 2);
-      } else { const m = birthMixOf(r, b); if (m) { const t = `생일 숫자 ${m.n} · ${m.title}`; text(t, W / 2, by - 60, fit(t, 40, 750, CW), '#B9C3F2', 750, 'center'); } } }
-    round(P, by, CW, 170, 32); g.fillStyle = '#1B2950'; g.fill();
+        text(isChild(r) ? '우리 아이만의 조합' : '나만의 조합', W / 2, by - 210, 30, '#dccfcb', 600, 'center');
+        text(code, W / 2, by - 150, fit(code, 46, 800, CW), '#ffd45e', 800, 'center');
+        if (G.line) wrap(G.line, W / 2, by - 92, 32, '#f7efe9', 500, CW, 46, 'center', 2);
+      } else { const m = birthMixOf(r, b); if (m) { const t = `생일 숫자 ${m.n} · ${m.title}`; text(t, W / 2, by - 60, fit(t, 40, 750, CW), '#ffe6a3', 750, 'center'); } } }
+    round(P, by, CW, 170, 32); g.fillStyle = '#54464d'; g.fill();
     { const q = isChild(r) ? '엄마·아빠 별명은? 우리 집 궁합은?' : '너의 별명은? 우리 궁합은?'; text(q, W / 2, by + 74, fit(q, 48, 750, CW - 40), '#FFFFFF', 750, 'center'); }
     const site = (baseUrl() || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
-    const cta = site && !/^(localhost|127\.)/.test(site) ? `엄지 2개 + 생년월일 · 2~3분 · ${site}` : '엄지 2개 + 생년월일 · 2~3분 · 프로필 링크에서';
-    text(cta, W / 2, by + 128, fit(cta, 32, 500, CW - 40), '#F6C343', 500, 'center');
-    text('직접 고른 모양으로 보는 참고용 풀이예요', W / 2, H - 80, 26, '#8D96B3', 400, 'center');
+    const cta = site && !/^(localhost|127\.)/.test(site) ? `엄지 2개면 끝 · ${site}` : '엄지 2개면 끝 · 프로필 링크에서';
+    text(cta, W / 2, by + 128, fit(cta, 32, 500, CW - 40), '#ffd45e', 500, 'center');
+    text('직접 고른 모양으로 보는 참고용 풀이예요', W / 2, H - 80, 26, '#b9aaab', 400, 'center');
     return toBlob();
   }
   /* 친구·연인·가족 케미 카드 (인스타 스토리 크기) — 이름 없이 별명만 */
@@ -3857,33 +3832,33 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     await fontsReady();
     const W = 1080, H = 1920, P = 80, CW = W - 2 * P;
     const { g, text, fit, round, wrap, toBlob } = canvasKit(W, H);
-    g.fillStyle = '#15213B'; g.fillRect(0, 0, W, H);
-    const glow = g.createRadialGradient(W / 2, 640, 40, W / 2, 640, 700); glow.addColorStop(0, '#F6C34333'); glow.addColorStop(1, '#15213B00');
+    g.fillStyle = '#40343a'; g.fillRect(0, 0, W, H);
+    const glow = g.createRadialGradient(W / 2, 640, 40, W / 2, 640, 700); glow.addColorStop(0, '#ffd45e33'); glow.addColorStop(1, '#40343a00');
     g.fillStyle = glow; g.fillRect(0, 0, W, H);
-    text('FINGER INSIGHT LAB', W / 2, 150, 30, '#F6C343', 700, 'center');
-    text(kid ? '우리 집 케미 지수' : `우리 ${REL[inv.m] || ''} 케미 지수`.replace('  ', ' '), W / 2, 280, 50, '#E7EAF3', 600, 'center');
+    text('FINGER INSIGHT LAB', W / 2, 150, 30, '#ffd45e', 700, 'center');
+    text(kid ? '우리 집 케미 지수' : `우리 ${REL[inv.m] || ''} 케미 지수`.replace('  ', ' '), W / 2, 280, 50, '#f7efe9', 600, 'center');
     const n1 = nickOf(ia, ib), n2 = nickOf(a, b);
     text(n1, W / 2, 400, fit(n1, 64, 800, CW), '#FFFFFF', 800, 'center');
     text('×', W / 2, 480, 54, '#F0B8C8', 800, 'center');
     text(n2, W / 2, 570, fit(n2, 64, 800, CW), '#FFFFFF', 800, 'center');
-    text(String(c.score), W / 2, 820, 220, '#F6C343', 850, 'center');
+    text(String(c.score), W / 2, 820, 220, '#ffd45e', 850, 'center');
     text(c.label, W / 2, 920, fit(c.label, 54, 800, CW), '#FFFFFF', 800, 'center');
     let y = 1010;
     const box = (title, list, color) => {
       if (!list.length) return;
       const h = 96 + list.length * 64;
-      round(P, y, CW, h, 28); g.fillStyle = '#1B2950'; g.fill();
+      round(P, y, CW, h, 28); g.fillStyle = '#54464d'; g.fill();
       text(title, P + 40, y + 56, 32, color, 750);
-      list.forEach((x, i) => text(`· ${x}`, P + 40, y + 120 + i * 64, fit(`· ${x}`, 36, 500, CW - 80), '#E7EAF3', 500));
+      list.forEach((x, i) => text(`· ${x}`, P + 40, y + 120 + i * 64, fit(`· ${x}`, 36, 500, CW - 80), '#f7efe9', 500));
       y += h + 28;
     };
-    box('잘 맞는 점', c.good.slice(0, 2), '#F6C343');
+    box('잘 맞는 점', c.good.slice(0, 2), '#ffd45e');
     box('부딪히는 점', c.bad.slice(0, 1), '#FFD98A');
     const by = H - 300;
-    round(P, by, CW, 150, 32); g.fillStyle = '#2A3354'; g.fill();
+    round(P, by, CW, 150, 32); g.fillStyle = '#5a4c53'; g.fill();
     const q = kid ? '우리 집은 몇 점? 엄지 2개로 2~3분' : '너랑 나는 몇 점? 엄지 2개로 2~3분';
     text(q, W / 2, by + 92, fit(q, 44, 750, CW - 40), '#FFFFFF', 750, 'center');
-    text('직접 고른 모양과 답변으로 보는 참고용 풀이예요', W / 2, H - 80, 26, '#8D96B3', 400, 'center');
+    text('직접 고른 모양과 답변으로 보는 참고용 풀이예요', W / 2, H - 80, 26, '#b9aaab', 400, 'center');
     return toBlob();
   }
   /* 나의 별 공유 카드 (본명성·월명성) */
@@ -3893,32 +3868,32 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     await fontsReady();
     const W = 1080, H2 = 1920, P = 80, CW = W - 2 * P;
     const { g, text, fit, round, toBlob } = canvasKit(W, H2);
-    g.fillStyle = '#15213B'; g.fillRect(0, 0, W, H2);
-    const glow = g.createRadialGradient(W / 2, 760, 40, W / 2, 760, 760); glow.addColorStop(0, '#3C4F9E66'); glow.addColorStop(1, '#15213B00');
+    g.fillStyle = '#40343a'; g.fillRect(0, 0, W, H2);
+    const glow = g.createRadialGradient(W / 2, 760, 40, W / 2, 760, 760); glow.addColorStop(0, '#3C4F9E66'); glow.addColorStop(1, '#40343a00');
     g.fillStyle = glow; g.fillRect(0, 0, W, H2);
-    text('FINGER INSIGHT LAB', W / 2, 150, 30, '#F6C343', 700, 'center');
+    text('FINGER INSIGHT LAB', W / 2, 150, 30, '#ffd45e', 700, 'center');
     const q = child ? `${nim(r)}는 어떤 별일까?` : `${nim(r)}은 어떤 별일까?`;
     text(q, W / 2, 290, fit(q, 58, 800, CW), '#FFFFFF', 800, 'center');
     const star = (n, x, lab) => {
-      const S = F.STARS[n], col = K.elColor[S.el] || '#B9C3F2', w = (CW - 40) / 2;
-      round(x, 400, w, 640, 40); g.fillStyle = '#1B2950'; g.fill();
+      const S = F.STARS[n], col = K.elColor[S.el] || '#ffe6a3', w = (CW - 40) / 2;
+      round(x, 400, w, 640, 40); g.fillStyle = '#54464d'; g.fill();
       g.lineWidth = 4; g.strokeStyle = col + '88'; g.stroke();
-      text(lab, x + w / 2, 480, 36, '#D5DBEF', 750, 'center');
+      text(lab, x + w / 2, 480, 36, '#f1e6e0', 750, 'center');
       text(String(n), x + w / 2, 720, 230, col, 900, 'center');
       text(S.name, x + w / 2, 850, fit(S.name, 60, 850, w - 40), '#FFFFFF', 850, 'center');
-      text(`${S.hanja} · ${F.EL_KO[S.el]}`, x + w / 2, 930, 32, '#BEC5D8', 500, 'center');
-      text(lab === '본명성' ? '태어난 해의 별' : '태어난 달의 별', x + w / 2, 990, 28, '#8D96B3', 500, 'center');
+      text(`${S.hanja} · ${F.EL_KO[S.el]}`, x + w / 2, 930, 32, '#dccfcb', 500, 'center');
+      text(lab === '본명성' ? '태어난 해의 별' : '태어난 달의 별', x + w / 2, 990, 28, '#b9aaab', 500, 'center');
     };
     star(k.hon, P, '본명성'); star(k.get, P + (CW - 40) / 2 + 40, '월명성');
     const kw = `${H.kw.split(' · ')[0]} × ${G.kw.split(' · ')[1] || G.kw.split(' · ')[0]}`;
-    text(kw, W / 2, 1160, fit(kw, 64, 850, CW), '#F6C343', 850, 'center');
+    text(kw, W / 2, 1160, fit(kw, 64, 850, CW), '#ffd45e', 850, 'center');
     const nk = nickOf(type(r.fingers.L1), type(r.fingers.R1));
-    if (nk) text(`지문 별명 · ${nk}`, W / 2, 1250, fit(`지문 별명 · ${nk}`, 40, 650, CW), '#E7EAF3', 650, 'center');
+    if (nk) text(`지문 별명 · ${nk}`, W / 2, 1250, fit(`지문 별명 · ${nk}`, 40, 650, CW), '#f7efe9', 650, 'center');
     const by = H2 - 330;
-    round(P, by, CW, 160, 32); g.fillStyle = '#1F2E54'; g.fill();
+    round(P, by, CW, 160, 32); g.fillStyle = '#5a4c53'; g.fill();
     const sq = K.share && K.share.q || '너는 무슨 별이야?';
     text(sq, W / 2, by + 98, fit(sq, 46, 750, CW - 40), '#FFFFFF', 750, 'center');
-    text(K.share && K.share.foot || '', W / 2, H2 - 80, 26, '#8D96B3', 400, 'center');
+    text(K.share && K.share.foot || '', W / 2, H2 - 80, 26, '#b9aaab', 400, 'center');
     return toBlob();
   }
   async function saveImage(kind = 'record') {
@@ -3966,8 +3941,8 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       case 'back': appBack(); break;
       case 'help': helpSheet(); break;
       case 'start-self': startCheck('self'); break;
-      case 'start-intro': track('start', { who: homeWho }); go({ screen: 'intro', recordId: null }); break;
-      case 'family-self': { const r = rec(); if (r && type(r.fingers.L1) && type(r.fingers.R1)) DB.invite = { a: r.fingers.L1, b: r.fingers.R1, n: r.name || '', m: 'family', s: surveyReady(r) ? r.survey + r.imp : '', g: sajuIndex(r), k: isChild(r) ? 1 : 0 }; homeWho = 'self'; go({ screen: 'intro', recordId: null }); break; }
+      case 'start-intro': go({ screen: 'intro', recordId: null }); break;
+      case 'family-self': { const r = rec(); if (r && type(r.fingers.L1) && type(r.fingers.R1)) DB.invite = { a: r.fingers.L1, b: r.fingers.R1, n: r.name || '', m: 'family', s: surveyReady(r) ? r.survey + r.imp : '', g: sajuIndex(r), k: isChild(r) ? 1 : 0 }; go({ screen: 'how', pendingSubject: 'self', recordId: null }); break; }
       case 'answer': answerSurvey(v); break;
       case 'start-survey': { const r = rec(); if (r && invOf(r) && REL[invOf(r).m]) r.srel = invOf(r).m; if (r && (r.sset || 'adult') !== setOf(r)) { r.survey = ''; r.imp = ''; } go({ screen: 'survey', sq: 0, after: null }); break; }
       case 'compat-start': { const r = rec(), m = REL[v] ? v : 'friend'; if (r) r.srel = m; if (surveyReady(r, m)) invite(m); else { if (r && (r.sset || 'adult') !== setOf(r, m)) { r.survey = ''; r.imp = ''; } go({ screen: 'survey', sq: 0, after: `invite-${m}` }); } break; }
@@ -4030,8 +4005,11 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       case 'story-tab': { const r = rec(); if (r) { r.storyDone = true; UI.tab = v || 'home'; render({ scrollY: 0 }); } break; }
       case 'story-replay': { const r = rec(); if (r) { r.storyDone = false; r.slide = 0; render({ scrollY: 0 }); } break; }
       case 'tab': { UI.tab = v || 'home'; const r = rec(); if (r && r.fourNew && UI.tab !== 'detail') r.fourNew = false; if (r && !(r.seenTabs || []).includes(UI.tab)) { r.seenTabs = [...(r.seenTabs || []), UI.tab].slice(0, 12); } render({ scrollY: 0 }); break; }
-      case 'home-who': if (v === 'self' || v === 'child') { homeWho = v; render({ scrollY: window.scrollY }); } break;
-      case 'intro-next': introNext(); break;
+      case 'who': go({ screen: 'how', pendingSubject: v === 'child' ? 'child' : 'self', recordId: null }); break;
+      case 'how-next': startFlow(); break;
+      case 'marks': DB.marks = !markOn(); render({ scrollY: window.scrollY }); break;
+      case 'unsure': { const r = rec(); if (r) { r.unsure = { ...(r.unsure || {}), [FINGERS[UI.step].key]: true }; render({ scrollY: window.scrollY }); } break; }
+      case 'cam-sharp': { const p = pics[picKey()]; if (p) { p.sharp = !p.sharp; render({ scrollY: window.scrollY }); } break; }
       case 'show-consent': showConsent(v); break;
       case 'pay': pay(C.products && C.products[v] ? v : 'report'); break;
       case 'report-fix-thumb': { const r = rec(); const st = PLANS.two.find(i => !type(r.fingers[FINGERS[i].key])); go({ screen: 'finger', step: st == null ? 0 : st, editing: false }); break; }
@@ -4055,7 +4033,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       case 'same': { const p = rec().fingers[FINGERS[UI.step - 1].key]; if (type(p)) choose(p, '[data-action="same"]'); break; }
       case 'zoom-type': {
         if (!type(v)) break;
-        const res = await openViewer({ kind: 'type', id: v, readonly: b.dataset.readonly === '1' });
+        const res = await openViewer({ kind: 'type', id: v, hand: b.dataset.hand, readonly: b.dataset.readonly === '1' });
         if (res && res.select) choose(res.select);
         break;
       }
@@ -4066,14 +4044,14 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       case 'review': go({ screen: 'review' }, { reuse: true }); break;
       case 'to-result': { const r = rec(); if (!r.done) { r.done = true; r.updatedAt = Date.now(); } go({ screen: 'result' }, { reuse: true }); break; }
       case 'save-image': saveImage(screenCardKind()); break;
-      case 'save-birth': saveBirth(); break;
+      case 'save-birth': saveBirth(b.closest('form')); break;
+      case 'birth-yes': UI.bask = true; track('birth_yes'); render({ scrollY: rec() && rec().storyDone ? window.scrollY : 0 }); break;
       case 'save-chemi': saveImage('chemi'); break;
       case 'save-star': saveImage('star'); break;
       case 'save-together': saveImage('together'); break;
       case 'save-hidden': saveImage('hidden'); break;
       case 'save-flow': saveImage('flow'); break;
       case 'save-quick': saveImage('quick'); break;
-      case 'compare-types': compareTypes(v); break;
       case 'reply-invite': { const r = rec(), inv = invOf(r); if (r && inv && inv.f) invite(REL[inv.m] ? inv.m : 'friend', { to: inv.f }); break; }
       case 'repick-thumbs': { const r = rec(); if (r) { r.storyDone = true; go({ screen: 'finger', step: PLANS.two[0], editing: false, stage: 'group', group: null }); } break; }
       case 'share': shareImage(screenCardKind()); break;
@@ -4085,10 +4063,30 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     }
   });
 
+  /* v14: 내 엄지 사진 (기기 밖으로 나가지 않음) */
+  app.addEventListener('change', e => {
+    if (!e.target.classList.contains('cam-file')) return;
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    const key = picKey(), box = e.target.closest('.cam-box'), url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { if (pics[key]) URL.revokeObjectURL(pics[key].url); pics[key] = { url, z: 2, x: .5, y: .5, sharp: false }; if (UI.screen === 'finger' && picKey() === key) render({ scrollY: window.scrollY }); };
+    im.onerror = () => { URL.revokeObjectURL(url); const m = box.querySelector('.cam-err'); if (m) { m.textContent = '이 사진은 열 수 없어요. 다시 찍거나 다른 사진을 골라 주세요.'; m.hidden = false; } };
+    im.src = url;
+  });
+  app.addEventListener('input', e => {
+    const p = e.target.classList.contains('cam-zoom') && pics[picKey()]; if (!p) return;
+    p.z = Number(e.target.value) || 1; const at = { x: p.x, y: p.y };
+    app.querySelectorAll('.cam-view img').forEach(im => { im.style.width = p.z * 100 + '%'; });
+    Object.assign(p, at); restorePics();
+  });
+  app.addEventListener('scroll', e => {
+    const v = e.target, p = v.classList && v.classList.contains('cam-view') && pics[picKey()]; if (!p || !v.scrollWidth) return;
+    p.x = (v.scrollLeft + v.clientWidth / 2) / v.scrollWidth; p.y = (v.scrollTop + v.clientHeight / 2) / v.scrollHeight;
+  }, true);
+
   app.addEventListener('submit', e => {
     e.preventDefault();
     if (e.target.id === 'lead-form') submitLead();
-    if (e.target.id === 'intro-form') introNext();
+    if (e.target.classList.contains('birth-form')) saveBirth(e.target);
   });
 
   /* 주소의 ?with=유형id(친구 초대)와 ?ref= / utm_source=(유입 경로)를 읽고 주소창에서는 지운다 */
