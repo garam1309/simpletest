@@ -446,6 +446,7 @@
     if (UI.screen === 'home' || UI.screen === 'records') pruneEmpty();
     app.innerHTML = `<div class="screen screen-${UI.screen}${opts.focus ? ' enter' : ''}">${SCREENS[UI.screen]()}</div>`;
     persist();
+    restorePics();
     if (dockObserver) dockObserver.disconnect();
     const dockEl = app.querySelector('.action-dock');
     setDockHeight(dockEl);
@@ -534,8 +535,18 @@
   }
   setInterval(() => { if (document.hidden || calm() || Date.now() - meetAt < 7000 || !app.querySelector('.stage14') || app.querySelector('.h14-more[open]')) return; const L = ['emotional', 'practical', 'observant', 'relational', 'passionate', 'stable', 'perfection', 'research'].filter(id => (C.activeTypes || []).includes(id)); meet(L[meetI++ % L.length]); }, 2900);
   const charName = id => ((C.characters || {})[id] || {}).name || '';
-  /* 사진은 받지 않는다. 본인 휴대폰 카메라로 확대해 보고, 여기 그림과 눈으로 비교하게 안내만 한다 */
-  const lookTip = f => `<p class="look14">${icon('zoom')}<span><b>내 휴대폰 카메라로 ${f.digit}를 확대해 보세요</b>눈으로 비교해서 닮은 모양을 고르면 돼요. 사진은 올리지 않아요.</span></p>`;
+  /* 내 엄지 사진: 이 화면의 메모리에만 있고 저장하거나 보내지 않는다 */
+  const pics = {};
+  const picKey = () => `${UI.recordId}|${UI.step}`;
+  const clearPics = () => Object.keys(pics).forEach(k => { URL.revokeObjectURL(pics[k].url); delete pics[k]; });
+  function restorePics() { const p = pics[picKey()]; if (p) app.querySelectorAll('.cam-view').forEach(v => { v.scrollLeft = p.x * v.scrollWidth - v.clientWidth / 2; v.scrollTop = p.y * v.scrollHeight - v.clientHeight / 2; }); }
+  function camBox(f) {
+    const p = pics[picKey()];
+    return `<div class="cam-box">${p ? `<div class="cam-view ${p.sharp ? 'sharp' : ''}" tabindex="0" aria-label="내 ${f.digit} 사진. 밀어서 움직일 수 있어요"><img src="${p.url}" alt="내가 찍은 ${esc(f.label)}" style="width:${p.z * 100}%"></div>
+      <div class="cam-ctl"><label>확대<input type="range" class="cam-zoom" min="1" max="6" step=".1" value="${p.z}"></label><button type="button" data-action="cam-sharp" aria-pressed="${!!p.sharp}">${p.sharp ? '원래대로' : '선 또렷하게'}</button></div>` : ''}
+      <label class="cam-pick">${icon('zoom')}${p ? '다시 찍기' : `내 ${f.digit} 확대해서 비교하기`}<input type="file" class="cam-file" accept="image/*" capture="environment"></label>
+      <p class="cam-safe">${icon('check')}<span><b>이 앱은 사진을 저장하거나 보내지 않아요.</b>${p ? '' : ' 안 찍고 눈으로만 골라도 돼요.'}</span></p><p class="form-error cam-err" role="alert" hidden></p></div>`;
+  }
   const handPair = f => `<div class="hand-pair" role="img" aria-label="${esc(f.label)}">${['L', 'R'].map(h => `<span class="${h === f.hand ? 'on' : ''}">${handSvg(h, h === f.hand ? f.index : -1)}<small>${HANDS[h]}</small></span>`).join('')}</div>`;
 
   /* ---------- screens ---------- */
@@ -560,7 +571,7 @@
       <button type="button" class="btn primary h14-go" data-action="start-intro">${DB.invite ? (DB.invite.m === 'friend' ? '내 별명 확인하고 비교하기' : '내 엄지 고르고 궁합 보기') : esc(H.cta || '무료로 만나 보기')}</button>
       ${active ? resumeCard(active, false) : latestDone ? resumeCard(latestDone, true) : ''}
       ${DB.records.length ? '<button type="button" class="text-link h14-link" data-action="records">저장된 기록</button>' : ''}
-      <p class="trust14">${icon('check')}핑거인사이트랩 교육자료 기준 · 사진은 받지 않아요</p>
+      <p class="trust14">${icon('check')}핑거인사이트랩 교육자료 기준 · 사진은 저장·전송 안 해요</p>
       <details class="h14-more"><summary>어떤 검사인지 궁금해요</summary>${homeReviews()}${rolesBox(false, true)}${methodBox(false, true)}</details>
       </div>
     </div>`;
@@ -600,7 +611,7 @@
       <section class="guide-card">
         <span class="guide-icon">${icon('sun')}</span>
         <div><h2>밝은 곳에서 손끝 보기</h2>
-        <p>눈으로 봐도 되고, 선이 잘 안 보이면 내 휴대폰 카메라로 찍어서 확대해 보세요. 이 앱에는 사진을 올리지 않아요.</p></div>
+        <p>눈으로 봐도 되고, 선이 잘 안 보이면 고르는 화면에서 엄지를 찍어 확대해 보세요. 이 앱은 사진을 저장하거나 보내지 않아요.</p></div>
       </section>
       <section class="guide-card">
         <span class="guide-icon">${icon('delta')}</span>
@@ -686,7 +697,7 @@
     const paidIdx = flow && (f.key === 'L2' || f.key === 'R2') && has(r, 'report');
     const unsure = !!(r.unsure || {})[f.key];
     const unsureBox = !flow ? '' : unsure ? '<div class="note14" role="status"><b>괜찮아요.</b> 제일 가까운 걸 골라 주세요. 결과에 ‘확인이 필요해요’라고 같이 적어 둘게요.</div>' : '<button type="button" class="text-link unsure14" data-action="unsure">닮은 게 없어요</button>';
-    const groups = `${paidIdx ? paidStepBox(r, f) : ''}${lookTip(f)}
+    const groups = `${paidIdx ? paidStepBox(r, f) : ''}${camBox(f)}
       <div class="ask-row"><h2 class="ask14">가운데가 어떻게 생겼어요?</h2><button type="button" class="help14" data-action="help">${icon('help')}보는 법</button></div>${markKey()}
       <div class="grp14">${C.patternGroups.filter(gr => gr.id !== 'other' && typesOf(gr.id).length).map(gr => { const G = GD.group[gr.id] || {}, cv = type(G.cover); return `<button type="button" class="${t && t.group === gr.id ? 'has-choice' : ''}" data-action="pick-group" data-value="${gr.id}">
         ${cv ? printPic(cv, f.hand, `${G.name} 실제 지문 예시`) : groupCover(gr)}
@@ -699,6 +710,7 @@
         <div class="pick-grip" aria-hidden="true"></div>
         <div class="pick-head"><h2><small>${esc(f.label)}</small>이 중에 제일 닮은 건요?</h2>
           <button type="button" class="icon-button" data-action="regroup" aria-label="큰 모양 다시 고르기">${icon('close')}</button></div>
+        ${pics[picKey()] ? camBox(f) : ''}
         ${markKey(g.id === 'loop')}
         <div class="grid14">${typesOf(g.id).map(x => typeOption(x, v, f)).join('')}</div>
         ${t && t.group === g.id ? `<p class="picked14" role="status">${icon('check')}골랐어요. 잠시 뒤 넘어가요.</p>` : ''}
@@ -1048,9 +1060,9 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     <div class="page p14">
       <h1>${child ? '아이 엄지에서' : '엄지에서'}<br>이 3가지만 찾아보세요</h1>
       ${learn14(true)}
-      <h2 class="h2-14">잘 안 보이면<br>내 휴대폰 카메라로 확대해 보세요</h2>
+      <h2 class="h2-14">잘 안 보이면<br>찍어서 크게 비교해 보세요</h2>
       <div class="how-art">${HOW_ART}</div>
-      <p class="note14"><b>사진은 올리지 않아요.</b> 내 휴대폰에서만 보고, 여기 그림과 눈으로 비교하면 돼요.</p>
+      <p class="note14">다음 화면에서 엄지를 찍으면 크게 확대하고 <b>선도 또렷하게</b> 볼 수 있어요. <b>사진은 저장하거나 보내지 않아요.</b></p>
       <ul class="tips14"><li>밝은 곳에서 손끝이 위로 가게 찍어요.</li><li>뒷면 카메라로 2배 확대해요. 셀카 카메라는 좌우가 바뀔 수 있어요.</li><li>선이 흐리면 플래시를 켜 보세요.</li></ul>
       <div class="eg14">${shot('ok', '선이 또렷해요')}${shot('blur', '흔들렸어요')}${shot('dark', '어두워요')}</div>
       ${child ? '<p class="note14"><b>보호자가 함께 봐 주세요.</b> 아이를 판단하는 결과가 아니라, 아이를 이해하는 데 참고하는 자료예요.</p>' : ''}
@@ -1095,6 +1107,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
         postLead({ kind: 'selfcheck', algo: C.algoVersion || '', rid: r.id, who: r.subject === 'child' ? '아이' : '본인', agreePrivacy: false,   // v14: 아직 이름·생년월일도 동의도 받지 않은 때라 고른 모양만 보낸다
           fingers: fingerPayload(r), nick: nickOf(type(r.fingers.L1), type(r.fingers.R1)), ref: DB.ref || '', submittedAt: new Date().toISOString() }).catch(() => {});
       }
+      clearPics();
       go({ screen: 'report' }, { replace: true });
     }, 2800);
   }
@@ -4073,6 +4086,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       case 'how-next': startFlow(); break;
       case 'marks': DB.marks = !markOn(); render({ scrollY: window.scrollY }); break;
       case 'unsure': { const r = rec(); if (r) { r.unsure = { ...(r.unsure || {}), [FINGERS[UI.step].key]: true }; render({ scrollY: window.scrollY }); } break; }
+      case 'cam-sharp': { const p = pics[picKey()]; if (p) { p.sharp = !p.sharp; render({ scrollY: window.scrollY }); } break; }
       case 'show-consent': showConsent(v); break;
       case 'pay': pay(C.products && C.products[v] ? v : 'report'); break;
       case 'report-fix-thumb': { const r = rec(); const st = PLANS.two.find(i => !type(r.fingers[FINGERS[i].key])); go({ screen: 'finger', step: st == null ? 0 : st, editing: false }); break; }
@@ -4125,6 +4139,26 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       case 'delete-all': deleteAll(); break;
     }
   });
+
+  /* v14: 내 엄지 사진 (기기 밖으로 나가지 않음) */
+  app.addEventListener('change', e => {
+    if (!e.target.classList.contains('cam-file')) return;
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    const key = picKey(), box = e.target.closest('.cam-box'), url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { if (pics[key]) URL.revokeObjectURL(pics[key].url); pics[key] = { url, z: 2, x: .5, y: .5, sharp: false }; if (UI.screen === 'finger' && picKey() === key) render({ scrollY: window.scrollY }); };
+    im.onerror = () => { URL.revokeObjectURL(url); const m = box.querySelector('.cam-err'); if (m) { m.textContent = '이 사진은 열 수 없어요. 다시 찍거나 다른 사진을 골라 주세요.'; m.hidden = false; } };
+    im.src = url;
+  });
+  app.addEventListener('input', e => {
+    const p = e.target.classList.contains('cam-zoom') && pics[picKey()]; if (!p) return;
+    p.z = Number(e.target.value) || 1; const at = { x: p.x, y: p.y };
+    app.querySelectorAll('.cam-view img').forEach(im => { im.style.width = p.z * 100 + '%'; });
+    Object.assign(p, at); restorePics();
+  });
+  app.addEventListener('scroll', e => {
+    const v = e.target, p = v.classList && v.classList.contains('cam-view') && pics[picKey()]; if (!p || !v.scrollWidth) return;
+    p.x = (v.scrollLeft + v.clientWidth / 2) / v.scrollWidth; p.y = (v.scrollTop + v.clientHeight / 2) / v.scrollHeight;
+  }, true);
 
   app.addEventListener('submit', e => {
     e.preventDefault();

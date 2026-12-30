@@ -2156,7 +2156,7 @@ img.mir{transform:scaleX(-1)}
 
 /* 첫 화면 장면: 화면 높이에 맞춰 언덕과 캐릭터가 같이 줄어든다 */
 .h14-crowd{position:relative}.stage14{position:absolute;inset:0;height:auto}.h14-crowd .stage14 .ridge{width:100%;height:100%;aspect-ratio:auto;margin:0}.ch14{width:clamp(84px,calc((100dvh - 415px)*.34),33%)}
-.mark-key button{min-height:44px;padding:4px 12px;border:0;border-radius:12px;background:var(--soft);font-size:14px;font-weight:700}
+.cam-ctl button,.mark-key button{min-height:44px;padding:4px 12px;border:0;border-radius:12px;background:var(--soft);font-size:14px;font-weight:700}
 .scan14{width:100%;align-self:stretch}.an14 h1,.step14{align-self:center}
 /* 지문 보는 법 */
 .help14{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;border:0;border-radius:99px;background:#fff;color:var(--navy);font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 3px 0 rgba(64,52,58,.14)}.help14 .icon{width:19px;height:19px}.h14-top .help14{margin-right:0}
@@ -2202,3 +2202,12 @@ img.mir{transform:scaleX(-1)}
 /* 결제 장에서는 아래 버튼을 조용하게 해서 결제 선택이 먼저 보이게 */
 .screen:has(.peek14) .st-nav .btn.primary{background:#fff;color:var(--navy);border:1.5px solid var(--navy);box-shadow:none}.pk-deck{height:354px}
 @media (max-width:350px){.pk-deck{height:384px}}
+.cam-box{display:grid;gap:10px;padding:14px;border-radius:22px;background:var(--soft)}.cam-box small{font-size:13.5px;line-height:1.5}
+.cam-pick{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:6px 12px;border-radius:16px;background:#fff;font-weight:800;cursor:pointer}
+.cam-pick:focus-within{outline:3px solid var(--mk-c)}.cam-file{position:absolute;opacity:0;width:1px;height:1px}
+.cam-view{height:230px;overflow:auto;border-radius:16px;background:#2b2427;touch-action:pan-x pan-y}.cam-view img{display:block;max-width:none;height:auto}.cam-view.sharp img{filter:grayscale(1) contrast(1.9)}
+.cam-ctl{display:flex;gap:12px;align-items:center;font-size:14px;font-weight:700}.cam-ctl label{flex:1;display:flex;gap:10px;align-items:center;white-space:nowrap}.cam-ctl input{flex:1;min-width:0;height:44px;accent-color:var(--navy)}
+.s14 .cam-box{margin-top:10px}.s14 .cam-view{height:180px}
+.cam-pick{min-height:54px;font-size:16.5px;box-shadow:0 4px 0 rgba(64,52,58,.12)}.cam-pick:active{transform:translateY(3px);box-shadow:none}
+.cam-safe{display:grid;grid-template-columns:18px 1fr;gap:6px;font-size:14px;line-height:1.45;color:var(--navy)}.cam-safe .icon{width:18px;height:18px;margin-top:1px;color:#2b9a5b}
+.cam-ctl button{background:var(--navy);color:#fff;font-weight:800}
