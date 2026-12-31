@@ -1075,7 +1075,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       DB.invite = null;   // 초대는 이 기록에 묶였으니 비운다
       DB.records.push(r);
     }
-    track('start', { who: subject });
+    track('start'); if (r.guest && r.inv) track('invite_start');
     go({ screen: 'finger', recordId: r.id, step: PLANS.two[0], editing: false, stage: 'group', group: null });
   }
 
@@ -1098,6 +1098,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       const r = rec(); if (!r) return;
       if (!r.done) {
         r.done = true; r.updatedAt = Date.now();
+        track('test_done'); if (r.guest && r.inv) track('invite_done', { mode: r.inv.m });
         postLead({ kind: 'selfcheck', algo: C.algoVersion || '', rid: r.id, who: r.subject === 'child' ? '아이' : '본인', agreePrivacy: false,   // v14: 아직 이름·생년월일도 동의도 받지 않은 때라 고른 모양만 보낸다
           fingers: fingerPayload(r), nick: nickOf(type(r.fingers.L1), type(r.fingers.R1)), ref: DB.ref || '', submittedAt: new Date().toISOString() }).catch(() => {});
       }
@@ -1108,7 +1109,10 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
 
   /* 퍼널 측정: lead.endpoint가 있을 때만 kind 'event'로 보낸다 (시작 → 결과 → 카톡 → 결제 창 → 결제 선택 → 공유·초대) */
   /* v13.4: 행동 기록은 GA4·메타 픽셀로 보내고, 구글 시트에는 결제·신청처럼 꼭 필요한 기록만 남긴다(사람이 몰려도 시트 처리 한도를 넘지 않게) */
+  /* 회사 휴대폰 빼기: 주소 뒤에 ?nocount=1 로 한 번 열면 그 휴대폰은 세지 않는다 (?nocount=0 이면 다시 셈) */
+  const noCount = (() => { try { const m = /[?&]nocount=([01])/.exec(location.search); if (m) localStorage.setItem('fil_nocount', m[1]); return localStorage.getItem('fil_nocount') === '1'; } catch (_) { return false; } })();
   const track = (ev, extra = {}) => {
+    if (noCount) return;
     const r = rec(), A = C.analytics || {}, data = { ...extra, who: r ? (isChild(r) ? 'child' : 'self') : '' };
     try { if (A.ga4Id && typeof window.gtag === 'function') window.gtag('event', ev, data); } catch (e) { /* 무시 */ }
     try { if (A.metaPixelId && typeof window.fbq === 'function') window.fbq('trackCustom', ev, data); } catch (e) { /* 무시 */ }
@@ -1116,9 +1120,11 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     postLead({ kind: 'event', ev, rid: r ? r.id : '', ref: DB.ref || '', at: new Date().toISOString(), ...extra }).catch(() => {});
   };
   (function loadAnalytics() {
+    if (noCount || !/^https?:$/.test(location.protocol) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;   // 내 컴퓨터에서 시험할 때는 세지 않는다
     const A = C.analytics || {}, real = v => typeof v === 'string' && v && !/^\[/.test(v);
     if (real(A.ga4Id)) { const s1 = document.createElement('script'); s1.async = true; s1.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(A.ga4Id)}`; document.head.appendChild(s1);
-      window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); }; window.gtag('js', new Date()); window.gtag('config', A.ga4Id, { anonymize_ip: true }); }
+      window.dataLayer = window.dataLayer || []; window.gtag = function () { window.dataLayer.push(arguments); }; window.gtag('js', new Date()); { const q = new URLSearchParams(location.search), u = new URLSearchParams(); q.forEach((v, k) => { if (/^utm_[a-z]+$/.test(k)) u.set(k, v); }); window.gtag('set', 'page_location', location.origin + location.pathname + ([...u.keys()].length ? '?' + u : '')); }   /* 초대 링크 속 이름·결과는 보내지 않는다 */
+      window.gtag('config', A.ga4Id); }
     if (real(A.metaPixelId)) { /* 메타 픽셀 기본 코드 */
       !function (f, b, e, v, n, t, s2) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s2 = b.getElementsByTagName(e)[0]; s2.parentNode.insertBefore(t, s2); }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
       window.fbq('init', A.metaPixelId); window.fbq('track', 'PageView'); }
@@ -3402,6 +3408,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   }
   async function invite(mode = 'friend', opt = {}) {
     track(opt.to ? 'reply' : 'invite', { mode });
+    const sentOk = () => track(opt.to ? 'invite_reply' : 'invite_send', { mode });   // 버튼만 누른 것 말고, 공유 창에서 보냈거나 링크를 복사했을 때
     const r = rec(), a = r && type(r.fingers.L1), b = r && type(r.fingers.R1), base = baseUrl();
     if (!base) { toast('배포된 주소에서만 초대 링크를 만들 수 있어요.'); return; }
     const q = new URLSearchParams();
@@ -3430,9 +3437,9 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
       : mode === 'family' ? `우리 가족 궁합 보자! 나는 '${nick}' 나왔어. 엄지 2개만 골라봐`
       : `우리 ${REL[mode] === '배우자' ? '부부' : ''} 궁합 볼래? 나는 '${nick}'${withJosa(nick, '이래', '래').slice(nick.length)}. 너도 엄지 2개만 골라봐, 2~3분이면 돼`.replace('우리  궁합', '우리 궁합');
     try {
-      if (navigator.share) { await navigator.share({ title: '엄지 별명 · 궁합', text, url }); return; }
+      if (navigator.share) { await navigator.share({ title: '엄지 별명 · 궁합', text, url }); sentOk(); return; }
     } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('링크를 복사했어요. 카톡이나 DM에 붙여 넣으세요.'); }
+    try { await navigator.clipboard.writeText(`${text}\n${url}`); sentOk(); toast('링크를 복사했어요. 카톡이나 DM에 붙여 넣으세요.'); }
     catch (_) { dialog('초대 링크', `<p class="muted-text">아래 링크를 길게 눌러 복사해 보내 주세요.</p><p class="copy-box">${esc(url)}</p>`); }
   }
 
@@ -4238,6 +4245,7 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
   /* 주소의 ?with=유형id(친구 초대)와 ?ref= / utm_source=(유입 경로)를 읽고 주소창에서는 지운다 */
   let selfLink = false, replyFor = null, lostReply = false;   // lostReply: 검사한 곳과 다른 브라우저(카톡 안 창 등)에서 답장을 연 경우
   let payReturn = null;
+  const trackBack = x => { if (x === 'new') track('invite_back'); return x; };   // 친구가 보내 준 캐릭터가 도착
   function readParams() {
     let q; try { q = new URLSearchParams(location.search); } catch (_) { return null; }
     if (![...q.keys()].length) return null;
@@ -4245,9 +4253,9 @@ ${isFlow(r) ? '' : `      <div class="report-hero" style="--g:${cg.color}">
     const inv = cleanInvite({ a: w[0], b: w[1], n: q.get('n') || '', m: q.get('m') || 'friend', s: q.get('s') || '', g: q.get('g'), k: q.get('k'), f: q.get('f') || '', ys: q.get('ys') || '', yw: q.get('yw') || '', yg: q.get('yg'), bn: q.get('bn'), ks: q.get('ks'), yks: q.get('yks') });
     const from = String(q.get('f') || '').replace(/[^\w-]/g, '').slice(0, 40);
     const to = String(q.get('to') || '').replace(/[^\w-]/g, '').slice(0, 40), mine = to && DB.records.find(x => x.id.startsWith(to));
-    if (inv && mine) { mine.inv = { ...inv }; mine.invBound = true; if (REL[inv.m]) mine.srel = inv.m; mine.storyDone = true; mine.updatedAt = Date.now(); replyFor = { id: mine.id, n: inv.n, pal: addPal(inv), dex: !!GA() && inv.m === 'friend' && !inv.s && !isChild(mine) }; }   // 상대가 보낸 답장
+    if (inv && mine) { mine.inv = { ...inv }; mine.invBound = true; if (REL[inv.m]) mine.srel = inv.m; mine.storyDone = true; mine.updatedAt = Date.now(); replyFor = { id: mine.id, n: inv.n, pal: trackBack(addPal(inv)), dex: !!GA() && inv.m === 'friend' && !inv.s && !isChild(mine) }; }   // 상대가 보낸 답장
     else if (inv && from && DB.records.some(x => x.id.startsWith(from))) selfLink = true;   // 내가 보낸 링크를 내 휴대폰에서 연 경우
-    else if (inv) { DB.invite = inv; if (to && GA()) { addPal(inv); lostReply = true; } }
+    else if (inv) { DB.invite = inv; if (!to) track('invite_open', { mode: inv.m }); if (to && GA()) { addPal(inv); lostReply = true; } }
     const ref = cleanRef(q.get('ref') || q.get('utm_source')); if (ref) DB.ref = ref;
     const oid = String(q.get('orderId') || '').replace(/[^\w-]/g, '').slice(0, 64);
     if (oid) payReturn = { orderId: oid, paymentKey: String(q.get('paymentKey') || '').slice(0, 200), amount: Number(q.get('amount')) || null };   // 결제 페이지에서 돌아옴 → 서버 확인 후에만 열기

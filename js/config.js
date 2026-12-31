@@ -3980,6 +3980,9 @@ window.FIL_CONFIG = {
     passionate: { line: '좋아하면 온몸으로 표현하는 친구', say: '이거 완전 재밌겠다! 지금 하자!', like: '새로운 도전, 큰 박수', hate: '나중에 하자는 말', prop: '불꽃처럼 휘날리는 망토', ask: '내가 요즘 푹 빠진 건?' }
   };
   Object.entries(K).forEach(([id, v]) => { C.characters[id] = { ...(C.characters[id] || {}), ...v }; });
+  /* ★ 참여 횟수 세기: 구글 애널리틱스 측정 ID를 따옴표 사이에 넣으세요. 예) 'G-AB12CD34EF'  비어 있으면 아무것도 보내지 않아요 */
+  const GA4_ID = '';
+  if (GA4_ID) C.analytics.ga4Id = GA4_ID;
   /* 우리끼리 지문 캐릭터 모으기. on:false 면 숨김. need = 검사를 끝내고 보내 준 친구 수 */
   C.gather = {
     on: true,
@@ -3992,8 +3995,11 @@ window.FIL_CONFIG = {
   };
   /* 매달 구독: 자동결제 계약과 해지 처리를 연결한 뒤 true */
   C.monthlyReady = false;
-  /* 결제 연결 전 '무료로 열리는 테스트'는 내 컴퓨터에서만. 올린 사이트에서는 주소 뒤에 ?test=1 을 붙인 창에서만 열린다 */
-  if (typeof location !== 'undefined' && C.showPlaceholders) {
+  /* ★ 개발자 확인용: true 면 올린 사이트에서도 결제 버튼을 누를 때 돈 없이 유료 풀이가 열려요(누구나 볼 수 있어요).
+     손님에게 알리기 전에 꼭 false 로 바꾸세요. false 여도 주소 뒤에 ?test=1 을 붙이면 열려요. 결제 주소(payment.checkoutUrl)를 넣으면 저절로 실제 결제로 바뀌어요 */
+  const OPEN_PAID_FOR_TEST = true;
+  C.openPaidForTest = OPEN_PAID_FOR_TEST;
+  if (typeof location !== 'undefined' && C.showPlaceholders && !OPEN_PAID_FOR_TEST) {
     let t = false; try { if (/[?&]test=1(&|$)/.test(location.search)) sessionStorage.setItem('fil_test', '1'); t = sessionStorage.getItem('fil_test') === '1'; } catch (e) { /* 저장 막힘 */ }
     if (!t && location.protocol !== 'file:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) C.showPlaceholders = false;
   }
